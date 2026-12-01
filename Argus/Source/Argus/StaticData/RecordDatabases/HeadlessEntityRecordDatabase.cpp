@@ -60,7 +60,12 @@ const bool UHeadlessEntityRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunctio
 	ARGUS_TRACE(UHeadlessEntityRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UHeadlessEntityRecordsPersistent.Num()) <= id)
+	if (!m_UHeadlessEntityRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UHeadlessEntityRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UHeadlessEntityRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunctio
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UHeadlessEntityRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UHeadlessEntityRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UHeadlessEntityRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UHeadlessEntityRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UHeadlessEntityRecordsPersistent[id] = m_UHeadlessEntityRecords[id].Get();
-			if (m_UHeadlessEntityRecordsPersistent[id])
-			{
-				m_UHeadlessEntityRecordsPersistent[id]->OnAsyncLoaded();
-				m_UHeadlessEntityRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UHeadlessEntityRecordsPersistent.IsValidIndex(id) || !m_UHeadlessEntityRecords.IsValidIndex(id))
 				{
-					callback(m_UHeadlessEntityRecordsPersistent[id]);
+					return;
 				}
+
+				m_UHeadlessEntityRecordsPersistent[id] = m_UHeadlessEntityRecords[id].Get();
+				if (m_UHeadlessEntityRecordsPersistent[id])
+				{
+					m_UHeadlessEntityRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UHeadlessEntityRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UHeadlessEntityRecordsPersistent[id] = m_UHeadlessEntityRecords[id].LoadSynchronous();
+		if (m_UHeadlessEntityRecordsPersistent[id])
+		{
+			m_UHeadlessEntityRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UHeadlessEntityRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

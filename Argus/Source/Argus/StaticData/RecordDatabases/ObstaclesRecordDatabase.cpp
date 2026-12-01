@@ -60,7 +60,12 @@ const bool UObstaclesRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<voi
 	ARGUS_TRACE(UObstaclesRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UObstaclesRecordsPersistent.Num()) <= id)
+	if (!m_UObstaclesRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UObstaclesRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UObstaclesRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<voi
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UObstaclesRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UObstaclesRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UObstaclesRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UObstaclesRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UObstaclesRecordsPersistent[id] = m_UObstaclesRecords[id].Get();
-			if (m_UObstaclesRecordsPersistent[id])
-			{
-				m_UObstaclesRecordsPersistent[id]->OnAsyncLoaded();
-				m_UObstaclesRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UObstaclesRecordsPersistent.IsValidIndex(id) || !m_UObstaclesRecords.IsValidIndex(id))
 				{
-					callback(m_UObstaclesRecordsPersistent[id]);
+					return;
 				}
+
+				m_UObstaclesRecordsPersistent[id] = m_UObstaclesRecords[id].Get();
+				if (m_UObstaclesRecordsPersistent[id])
+				{
+					m_UObstaclesRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UObstaclesRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UObstaclesRecordsPersistent[id] = m_UObstaclesRecords[id].LoadSynchronous();
+		if (m_UObstaclesRecordsPersistent[id])
+		{
+			m_UObstaclesRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UObstaclesRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

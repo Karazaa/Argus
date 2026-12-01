@@ -60,7 +60,12 @@ const bool UStructuralEntityTemplateRecordDatabase::AsyncPreLoadRecord(uint32 id
 	ARGUS_TRACE(UStructuralEntityTemplateRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UStructuralEntityTemplateRecordsPersistent.Num()) <= id)
+	if (!m_UStructuralEntityTemplateRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UStructuralEntityTemplateRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UStructuralEntityTemplateRecordDatabase::AsyncPreLoadRecord(uint32 id
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UStructuralEntityTemplateRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UStructuralEntityTemplateRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UStructuralEntityTemplateRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UStructuralEntityTemplateRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UStructuralEntityTemplateRecordsPersistent[id] = m_UStructuralEntityTemplateRecords[id].Get();
-			if (m_UStructuralEntityTemplateRecordsPersistent[id])
-			{
-				m_UStructuralEntityTemplateRecordsPersistent[id]->OnAsyncLoaded();
-				m_UStructuralEntityTemplateRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UStructuralEntityTemplateRecordsPersistent.IsValidIndex(id) || !m_UStructuralEntityTemplateRecords.IsValidIndex(id))
 				{
-					callback(m_UStructuralEntityTemplateRecordsPersistent[id]);
+					return;
 				}
+
+				m_UStructuralEntityTemplateRecordsPersistent[id] = m_UStructuralEntityTemplateRecords[id].Get();
+				if (m_UStructuralEntityTemplateRecordsPersistent[id])
+				{
+					m_UStructuralEntityTemplateRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UStructuralEntityTemplateRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UStructuralEntityTemplateRecordsPersistent[id] = m_UStructuralEntityTemplateRecords[id].LoadSynchronous();
+		if (m_UStructuralEntityTemplateRecordsPersistent[id])
+		{
+			m_UStructuralEntityTemplateRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UStructuralEntityTemplateRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

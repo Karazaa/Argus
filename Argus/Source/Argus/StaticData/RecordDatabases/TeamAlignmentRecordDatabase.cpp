@@ -60,7 +60,12 @@ const bool UTeamAlignmentRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction
 	ARGUS_TRACE(UTeamAlignmentRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UTeamAlignmentRecordsPersistent.Num()) <= id)
+	if (!m_UTeamAlignmentRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UTeamAlignmentRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UTeamAlignmentRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UTeamAlignmentRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UTeamAlignmentRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UTeamAlignmentRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UTeamAlignmentRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UTeamAlignmentRecordsPersistent[id] = m_UTeamAlignmentRecords[id].Get();
-			if (m_UTeamAlignmentRecordsPersistent[id])
-			{
-				m_UTeamAlignmentRecordsPersistent[id]->OnAsyncLoaded();
-				m_UTeamAlignmentRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UTeamAlignmentRecordsPersistent.IsValidIndex(id) || !m_UTeamAlignmentRecords.IsValidIndex(id))
 				{
-					callback(m_UTeamAlignmentRecordsPersistent[id]);
+					return;
 				}
+
+				m_UTeamAlignmentRecordsPersistent[id] = m_UTeamAlignmentRecords[id].Get();
+				if (m_UTeamAlignmentRecordsPersistent[id])
+				{
+					m_UTeamAlignmentRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UTeamAlignmentRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UTeamAlignmentRecordsPersistent[id] = m_UTeamAlignmentRecords[id].LoadSynchronous();
+		if (m_UTeamAlignmentRecordsPersistent[id])
+		{
+			m_UTeamAlignmentRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UTeamAlignmentRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

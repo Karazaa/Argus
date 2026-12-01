@@ -60,7 +60,12 @@ const bool UWorldCellIndexTranslationRecordDatabase::AsyncPreLoadRecord(uint32 i
 	ARGUS_TRACE(UWorldCellIndexTranslationRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UWorldCellIndexTranslationRecordsPersistent.Num()) <= id)
+	if (!m_UWorldCellIndexTranslationRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UWorldCellIndexTranslationRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UWorldCellIndexTranslationRecordDatabase::AsyncPreLoadRecord(uint32 i
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UWorldCellIndexTranslationRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UWorldCellIndexTranslationRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UWorldCellIndexTranslationRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UWorldCellIndexTranslationRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UWorldCellIndexTranslationRecordsPersistent[id] = m_UWorldCellIndexTranslationRecords[id].Get();
-			if (m_UWorldCellIndexTranslationRecordsPersistent[id])
-			{
-				m_UWorldCellIndexTranslationRecordsPersistent[id]->OnAsyncLoaded();
-				m_UWorldCellIndexTranslationRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UWorldCellIndexTranslationRecordsPersistent.IsValidIndex(id) || !m_UWorldCellIndexTranslationRecords.IsValidIndex(id))
 				{
-					callback(m_UWorldCellIndexTranslationRecordsPersistent[id]);
+					return;
 				}
+
+				m_UWorldCellIndexTranslationRecordsPersistent[id] = m_UWorldCellIndexTranslationRecords[id].Get();
+				if (m_UWorldCellIndexTranslationRecordsPersistent[id])
+				{
+					m_UWorldCellIndexTranslationRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UWorldCellIndexTranslationRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UWorldCellIndexTranslationRecordsPersistent[id] = m_UWorldCellIndexTranslationRecords[id].LoadSynchronous();
+		if (m_UWorldCellIndexTranslationRecordsPersistent[id])
+		{
+			m_UWorldCellIndexTranslationRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UWorldCellIndexTranslationRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

@@ -60,7 +60,12 @@ const bool UMaterialRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<void
 	ARGUS_TRACE(UMaterialRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UMaterialRecordsPersistent.Num()) <= id)
+	if (!m_UMaterialRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UMaterialRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UMaterialRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<void
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UMaterialRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UMaterialRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UMaterialRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UMaterialRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UMaterialRecordsPersistent[id] = m_UMaterialRecords[id].Get();
-			if (m_UMaterialRecordsPersistent[id])
-			{
-				m_UMaterialRecordsPersistent[id]->OnAsyncLoaded();
-				m_UMaterialRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UMaterialRecordsPersistent.IsValidIndex(id) || !m_UMaterialRecords.IsValidIndex(id))
 				{
-					callback(m_UMaterialRecordsPersistent[id]);
+					return;
 				}
+
+				m_UMaterialRecordsPersistent[id] = m_UMaterialRecords[id].Get();
+				if (m_UMaterialRecordsPersistent[id])
+				{
+					m_UMaterialRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UMaterialRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UMaterialRecordsPersistent[id] = m_UMaterialRecords[id].LoadSynchronous();
+		if (m_UMaterialRecordsPersistent[id])
+		{
+			m_UMaterialRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UMaterialRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

@@ -60,7 +60,12 @@ const bool #####Database::AsyncPreLoadRecord(uint32 id, TFunction<void(const ###
 	ARGUS_TRACE(#####Database::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_#####sPersistent.Num()) <= id)
+	if (!m_#####s.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_#####sPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool #####Database::AsyncPreLoadRecord(uint32 id, TFunction<void(const ###
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_#####s[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_#####sPersistent.Num()) <= id || static_cast<uint32>(m_#####s.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_#####s[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_#####sPersistent[id] = m_#####s[id].Get();
-			if (m_#####sPersistent[id])
-			{
-				m_#####sPersistent[id]->OnAsyncLoaded();
-				m_#####sPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_#####sPersistent.IsValidIndex(id) || !m_#####s.IsValidIndex(id))
 				{
-					callback(m_#####sPersistent[id]);
+					return;
 				}
+
+				m_#####sPersistent[id] = m_#####s[id].Get();
+				if (m_#####sPersistent[id])
+				{
+					m_#####sPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_#####sPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_#####sPersistent[id] = m_#####s[id].LoadSynchronous();
+		if (m_#####sPersistent[id])
+		{
+			m_#####sPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_#####sPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

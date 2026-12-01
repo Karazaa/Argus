@@ -60,7 +60,12 @@ const bool UPlacedArgusActorTeamInfoRecordDatabase::AsyncPreLoadRecord(uint32 id
 	ARGUS_TRACE(UPlacedArgusActorTeamInfoRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UPlacedArgusActorTeamInfoRecordsPersistent.Num()) <= id)
+	if (!m_UPlacedArgusActorTeamInfoRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UPlacedArgusActorTeamInfoRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UPlacedArgusActorTeamInfoRecordDatabase::AsyncPreLoadRecord(uint32 id
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UPlacedArgusActorTeamInfoRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UPlacedArgusActorTeamInfoRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UPlacedArgusActorTeamInfoRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UPlacedArgusActorTeamInfoRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UPlacedArgusActorTeamInfoRecordsPersistent[id] = m_UPlacedArgusActorTeamInfoRecords[id].Get();
-			if (m_UPlacedArgusActorTeamInfoRecordsPersistent[id])
-			{
-				m_UPlacedArgusActorTeamInfoRecordsPersistent[id]->OnAsyncLoaded();
-				m_UPlacedArgusActorTeamInfoRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UPlacedArgusActorTeamInfoRecordsPersistent.IsValidIndex(id) || !m_UPlacedArgusActorTeamInfoRecords.IsValidIndex(id))
 				{
-					callback(m_UPlacedArgusActorTeamInfoRecordsPersistent[id]);
+					return;
 				}
+
+				m_UPlacedArgusActorTeamInfoRecordsPersistent[id] = m_UPlacedArgusActorTeamInfoRecords[id].Get();
+				if (m_UPlacedArgusActorTeamInfoRecordsPersistent[id])
+				{
+					m_UPlacedArgusActorTeamInfoRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UPlacedArgusActorTeamInfoRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UPlacedArgusActorTeamInfoRecordsPersistent[id] = m_UPlacedArgusActorTeamInfoRecords[id].LoadSynchronous();
+		if (m_UPlacedArgusActorTeamInfoRecordsPersistent[id])
+		{
+			m_UPlacedArgusActorTeamInfoRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UPlacedArgusActorTeamInfoRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

@@ -60,7 +60,12 @@ const bool UWorldCellRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<voi
 	ARGUS_TRACE(UWorldCellRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UWorldCellRecordsPersistent.Num()) <= id)
+	if (!m_UWorldCellRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UWorldCellRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UWorldCellRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<voi
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UWorldCellRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UWorldCellRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UWorldCellRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UWorldCellRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UWorldCellRecordsPersistent[id] = m_UWorldCellRecords[id].Get();
-			if (m_UWorldCellRecordsPersistent[id])
-			{
-				m_UWorldCellRecordsPersistent[id]->OnAsyncLoaded();
-				m_UWorldCellRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UWorldCellRecordsPersistent.IsValidIndex(id) || !m_UWorldCellRecords.IsValidIndex(id))
 				{
-					callback(m_UWorldCellRecordsPersistent[id]);
+					return;
 				}
+
+				m_UWorldCellRecordsPersistent[id] = m_UWorldCellRecords[id].Get();
+				if (m_UWorldCellRecordsPersistent[id])
+				{
+					m_UWorldCellRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UWorldCellRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UWorldCellRecordsPersistent[id] = m_UWorldCellRecords[id].LoadSynchronous();
+		if (m_UWorldCellRecordsPersistent[id])
+		{
+			m_UWorldCellRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UWorldCellRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

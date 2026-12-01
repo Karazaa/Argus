@@ -60,7 +60,12 @@ const bool UFactionRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<void(
 	ARGUS_TRACE(UFactionRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UFactionRecordsPersistent.Num()) <= id)
+	if (!m_UFactionRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UFactionRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UFactionRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<void(
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UFactionRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UFactionRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UFactionRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UFactionRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UFactionRecordsPersistent[id] = m_UFactionRecords[id].Get();
-			if (m_UFactionRecordsPersistent[id])
-			{
-				m_UFactionRecordsPersistent[id]->OnAsyncLoaded();
-				m_UFactionRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UFactionRecordsPersistent.IsValidIndex(id) || !m_UFactionRecords.IsValidIndex(id))
 				{
-					callback(m_UFactionRecordsPersistent[id]);
+					return;
 				}
+
+				m_UFactionRecordsPersistent[id] = m_UFactionRecords[id].Get();
+				if (m_UFactionRecordsPersistent[id])
+				{
+					m_UFactionRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UFactionRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UFactionRecordsPersistent[id] = m_UFactionRecords[id].LoadSynchronous();
+		if (m_UFactionRecordsPersistent[id])
+		{
+			m_UFactionRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UFactionRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

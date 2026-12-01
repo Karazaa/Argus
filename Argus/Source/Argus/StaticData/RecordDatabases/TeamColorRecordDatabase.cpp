@@ -60,7 +60,12 @@ const bool UTeamColorRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<voi
 	ARGUS_TRACE(UTeamColorRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UTeamColorRecordsPersistent.Num()) <= id)
+	if (!m_UTeamColorRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UTeamColorRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UTeamColorRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<voi
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UTeamColorRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UTeamColorRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UTeamColorRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UTeamColorRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UTeamColorRecordsPersistent[id] = m_UTeamColorRecords[id].Get();
-			if (m_UTeamColorRecordsPersistent[id])
-			{
-				m_UTeamColorRecordsPersistent[id]->OnAsyncLoaded();
-				m_UTeamColorRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UTeamColorRecordsPersistent.IsValidIndex(id) || !m_UTeamColorRecords.IsValidIndex(id))
 				{
-					callback(m_UTeamColorRecordsPersistent[id]);
+					return;
 				}
+
+				m_UTeamColorRecordsPersistent[id] = m_UTeamColorRecords[id].Get();
+				if (m_UTeamColorRecordsPersistent[id])
+				{
+					m_UTeamColorRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UTeamColorRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UTeamColorRecordsPersistent[id] = m_UTeamColorRecords[id].LoadSynchronous();
+		if (m_UTeamColorRecordsPersistent[id])
+		{
+			m_UTeamColorRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UTeamColorRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

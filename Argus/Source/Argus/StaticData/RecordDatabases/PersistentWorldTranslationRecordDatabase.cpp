@@ -60,7 +60,12 @@ const bool UPersistentWorldTranslationRecordDatabase::AsyncPreLoadRecord(uint32 
 	ARGUS_TRACE(UPersistentWorldTranslationRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UPersistentWorldTranslationRecordsPersistent.Num()) <= id)
+	if (!m_UPersistentWorldTranslationRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UPersistentWorldTranslationRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UPersistentWorldTranslationRecordDatabase::AsyncPreLoadRecord(uint32 
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UPersistentWorldTranslationRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UPersistentWorldTranslationRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UPersistentWorldTranslationRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UPersistentWorldTranslationRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UPersistentWorldTranslationRecordsPersistent[id] = m_UPersistentWorldTranslationRecords[id].Get();
-			if (m_UPersistentWorldTranslationRecordsPersistent[id])
-			{
-				m_UPersistentWorldTranslationRecordsPersistent[id]->OnAsyncLoaded();
-				m_UPersistentWorldTranslationRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UPersistentWorldTranslationRecordsPersistent.IsValidIndex(id) || !m_UPersistentWorldTranslationRecords.IsValidIndex(id))
 				{
-					callback(m_UPersistentWorldTranslationRecordsPersistent[id]);
+					return;
 				}
+
+				m_UPersistentWorldTranslationRecordsPersistent[id] = m_UPersistentWorldTranslationRecords[id].Get();
+				if (m_UPersistentWorldTranslationRecordsPersistent[id])
+				{
+					m_UPersistentWorldTranslationRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UPersistentWorldTranslationRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UPersistentWorldTranslationRecordsPersistent[id] = m_UPersistentWorldTranslationRecords[id].LoadSynchronous();
+		if (m_UPersistentWorldTranslationRecordsPersistent[id])
+		{
+			m_UPersistentWorldTranslationRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UPersistentWorldTranslationRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }

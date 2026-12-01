@@ -60,7 +60,12 @@ const bool UResourceSetRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<v
 	ARGUS_TRACE(UResourceSetRecordDatabase::AsyncPreLoadRecord);
 	ARGUS_MEMORY_TRACE(ArgusStaticData);
 
-	if (static_cast<uint32>(m_UResourceSetRecordsPersistent.Num()) <= id)
+	if (!m_UResourceSetRecords.IsValidIndex(id))
+	{
+		return false;
+	}
+
+	if (!m_UResourceSetRecordsPersistent.IsValidIndex(id))
 	{
 		if (!ResizePersistentObjectPointerArrayToFitRecord(id))
 		{
@@ -78,30 +83,45 @@ const bool UResourceSetRecordDatabase::AsyncPreLoadRecord(uint32 id, TFunction<v
 		return true;
 	}
 
-	AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
-	ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
+	ArgusEntity singletonEntity = ArgusEntity::RetrieveEntity(ArgusECSConstants::k_singletonEntityId);
+	if (singletonEntity)
+	{
+		AssetLoadingComponent* assetLoadingComponent = ArgusEntity::GetSingletonEntity().GetComponent<AssetLoadingComponent>();
+		ARGUS_RETURN_ON_NULL_BOOL(assetLoadingComponent, ArgusStaticDataLog);
 
-	assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UResourceSetRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
-	(
-		[this, id, callback]()
-		{
-			if (static_cast<uint32>(m_UResourceSetRecordsPersistent.Num()) <= id || static_cast<uint32>(m_UResourceSetRecords.Num()) <= id)
+		assetLoadingComponent->m_streamableManager.RequestAsyncLoad(m_UResourceSetRecords[id].ToSoftObjectPath(), FStreamableDelegate::CreateLambda
+		(
+			[this, id, callback]()
 			{
-				return;
-			}
-
-			m_UResourceSetRecordsPersistent[id] = m_UResourceSetRecords[id].Get();
-			if (m_UResourceSetRecordsPersistent[id])
-			{
-				m_UResourceSetRecordsPersistent[id]->OnAsyncLoaded();
-				m_UResourceSetRecordsPersistent[id]->m_id = id;
-				if (callback)
+				if (!m_UResourceSetRecordsPersistent.IsValidIndex(id) || !m_UResourceSetRecords.IsValidIndex(id))
 				{
-					callback(m_UResourceSetRecordsPersistent[id]);
+					return;
 				}
+
+				m_UResourceSetRecordsPersistent[id] = m_UResourceSetRecords[id].Get();
+				if (m_UResourceSetRecordsPersistent[id])
+				{
+					m_UResourceSetRecordsPersistent[id]->OnAsyncLoaded();
+					if (callback)
+					{
+						callback(m_UResourceSetRecordsPersistent[id]);
+					}
+				}
+			})
+		);
+	}
+	else
+	{
+		m_UResourceSetRecordsPersistent[id] = m_UResourceSetRecords[id].LoadSynchronous();
+		if (m_UResourceSetRecordsPersistent[id])
+		{
+			m_UResourceSetRecordsPersistent[id]->OnAsyncLoaded();
+			if (callback)
+			{
+				callback(m_UResourceSetRecordsPersistent[id]);
 			}
-		})
-	);
+		}
+	}
 
 	return true;
 }
