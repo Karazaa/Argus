@@ -1,6 +1,7 @@
 // Copyright Karazaa. This is a part of an RTS project called Argus.
 
 #include "DynamicAllocComponentDefinitions/SpatialPartitioningComponent.h"
+#include "ArgusCVars.h"
 #include "ArgusStaticData.h"
 #include "RecordDefinitions/ObstaclesRecord.h"
 #include "RecordDefinitions/WorldCellRecord.h"
@@ -13,6 +14,11 @@ namespace
 
 const FObstaclesContainer& SpatialPartitioningComponent::GetObstalcesContainer() const
 {
+	if (ArgusCVars::CVarCalcObstaclesOnStartup.GetValueOnAnyThread())
+	{
+		return m_calcObstaclesContainer;
+	}
+
 	const UWorldCellRecord* worldCellRecord = ArgusStaticData::GetRecord<UWorldCellRecord>(m_initialWorldCell.GetId());
 	ARGUS_RETURN_ON_NULL_VALUE(worldCellRecord, ArgusECSLog, k_invalidObstaclesContainer);
 	

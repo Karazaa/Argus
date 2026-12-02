@@ -46,6 +46,9 @@ void SpatialPartitioningComponent::DrawComponentDebug() const
 		ImGui::Text("m_flyingArgusEntityKDTree");
 		ImGui::TableNextColumn();
 		ImGui::TableNextColumn();
+		ImGui::Text("m_calcObstaclesContainer");
+		ImGui::TableNextColumn();
+		ImGui::TableNextColumn();
 		ImGui::Text("m_obstaclePointKDTree");
 		ImGui::TableNextColumn();
 		ImGui::TableNextColumn();

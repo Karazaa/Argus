@@ -1,6 +1,7 @@
 // Copyright Karazaa. This is a part of an RTS project called Argus.
 
 #include "SpatialPartitioningSystems.h"
+#include "ArgusCVars.h"
 #include "ArgusDetourQuery.h"
 #include "ArgusECSConstants.h"
 #include "ArgusIterators.h"
@@ -15,7 +16,6 @@
 #include "Systems/AvoidanceSystems.h"
 
 #if !UE_BUILD_SHIPPING
-#include "ArgusCVars.h"
 #include "DrawDebugHelpers.h"
 #endif //!UE_BUILD_SHIPPING
 
@@ -77,6 +77,11 @@ void SpatialPartitioningSystems::InitializeAvoidanceObstacles(SpatialPartitionin
 	}
 
 	spatialPartitioningComponent->m_obstaclePointKDTree.ResetKDTreeWithAverageLocation();
+	if (ArgusCVars::CVarCalcObstaclesOnStartup.GetValueOnAnyThread())
+	{
+		spatialPartitioningComponent->m_calcObstaclesContainer.m_obstacleArrays.Reset();
+		GatherAvoidanceObstacles(worldPointer, FVector(0.0f, 0.0f, 0.0f), spatialPartitioningComponent->m_worldCellExtent, spatialPartitioningComponent->m_calcObstaclesContainer);
+	}
 	spatialPartitioningComponent->m_obstaclePointKDTree.InsertObstaclesIntoKDTree(spatialPartitioningComponent->GetObstalcesContainer());
 
 #if !UE_BUILD_SHIPPING
@@ -796,7 +801,7 @@ void SpatialPartitioningSystems::DrawDebugObstacles(UWorld* worldPointer, const 
 		return;
 	}
 
-	if (!ArgusCVars::CVarShowObstacleDebug.GetValueOnGameThread())
+	if (!ArgusCVars::CVarShowObstacleDebug.GetValueOnAnyThread())
 	{
 		return;
 	}

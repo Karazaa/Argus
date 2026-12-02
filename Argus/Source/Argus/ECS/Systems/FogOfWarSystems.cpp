@@ -992,8 +992,8 @@ uint32 FogOfWarSystems::GetPixelNumberFromWorldSpaceLocation(const FogOfWarCompo
 	float xValue = ArgusMath::SafeDivide(worldSpaceLocation.Y + spatialPartitioningComponent->m_worldCellExtent, worldspaceWidth) * textureSize;
 	float yValue = ArgusMath::SafeDivide((-worldSpaceLocation.X) + spatialPartitioningComponent->m_worldCellExtent, worldspaceWidth) * textureSize;
 
-	uint32 xValue32 = static_cast<uint32>(FMath::FloorToInt32(xValue));
-	uint32 yValue32 = static_cast<uint32>(FMath::FloorToInt32(yValue));
+	uint32 xValue32 = static_cast<uint32>(FMath::RoundHalfToEven(xValue));
+	uint32 yValue32 = static_cast<uint32>(FMath::RoundHalfToEven(yValue));
 
 	return (yValue32 * static_cast<uint32>(fogOfWarComponent->m_textureSize)) + xValue32;
 }

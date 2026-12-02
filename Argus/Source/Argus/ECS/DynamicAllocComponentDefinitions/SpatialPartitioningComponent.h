@@ -18,6 +18,9 @@ struct SpatialPartitioningComponent
 	ArgusEntityKDTree m_flyingArgusEntityKDTree;
 
 	ARGUS_COMP_NO_DATA ARGUS_COMP_TRANSIENT
+	FObstaclesContainer m_calcObstaclesContainer;
+
+	ARGUS_COMP_NO_DATA ARGUS_COMP_TRANSIENT
 	ObstaclePointKDTree m_obstaclePointKDTree;
 
 	FUWorldCellRecordReference m_initialWorldCell;

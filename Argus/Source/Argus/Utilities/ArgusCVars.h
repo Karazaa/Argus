@@ -9,6 +9,7 @@ class ArgusCVars
 public:
 	static TAutoConsoleVariable<bool> CVarEnableVerboseArgusInputLogging;
 	static TAutoConsoleVariable<bool> CVarEnableVerboseTestLogging;
+	static TAutoConsoleVariable<bool> CVarCalcObstaclesOnStartup;
 
 #if !UE_BUILD_SHIPPING
 	static TAutoConsoleVariable<bool> CVarDrawECSDebugger;
