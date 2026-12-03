@@ -4,6 +4,7 @@
 #include "ArgusStaticData.h"
 
 #if WITH_EDITOR
+#include "ArgusMath.h"
 #include "Editor.h"
 #include "Engine/World.h"
 #include "RecordDefinitions/WorldCellRecord.h"
@@ -37,7 +38,7 @@ void UHeadlessEntityRecord::ResetSoftPtrLoadStores()
 }
 
 #if WITH_EDITOR
-bool UHeadlessEntityRecord::UpdateRecord(UWorld* world, const FVector& initialLocation, const FSoftObjectLoadStore_UArgusEntityTemplate& entityTemplate)
+bool UHeadlessEntityRecord::UpdateRecord(UWorld* world, const FVector& initialLocation, float initialFacing, const FSoftObjectLoadStore_UArgusEntityTemplate& entityTemplate)
 {
 	ARGUS_RETURN_ON_NULL_BOOL(world, ArgusStaticDataLog);
 
@@ -54,6 +55,7 @@ bool UHeadlessEntityRecord::UpdateRecord(UWorld* world, const FVector& initialLo
 	}
 
 	m_initialLocation = initialLocation;
+	m_initialFacing = ArgusMath::GetNormalizedZeroToTwoPi(initialFacing);
 	m_entityTemplate = entityTemplate;
 
 	Modify(true);

@@ -119,8 +119,7 @@ void AArgusActor::SetEntity(ArgusEntity entity)
 			if (FacingComponent* facingComponent = m_entity.GetComponent<FacingComponent>())
 			{
 				const float desiredFacing = ArgusMath::GetYawFromDirection(GetActorForwardVector());
-				facingComponent->m_targetFacing = desiredFacing;
-				facingComponent->m_smoothedFacing.Reset(desiredFacing);
+				facingComponent->SnapToFacing(desiredFacing);
 			}
 			FixupTransformForFlying();
 		}

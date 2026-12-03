@@ -3,6 +3,7 @@
 #include "HeadlessEntityComponent.h"
 
 #if WITH_EDITOR
+#include "ArgusMath.h"
 #include "ArgusStaticData.h"
 #include "FileHelpers.h"
 #include "GameFramework/Actor.h"
@@ -88,7 +89,7 @@ void UHeadlessEntityComponent::CreateNewHeadlessEntityRecord()
 	ARGUS_RETURN_ON_NULL(headlessEntityRecord, ArgusUnrealObjectsLog);
 
 	ArgusStaticData::AddRecordToDatabase(headlessEntityRecord);
-	headlessEntityRecord->UpdateRecord(owningActor->GetWorld(), owningActor->GetActorLocation(), m_entityTemplate);
+	headlessEntityRecord->UpdateRecord(owningActor->GetWorld(), owningActor->GetActorLocation(), ArgusMath::GetYawFromDirection(owningActor->GetActorForwardVector()), m_entityTemplate);
 	headlessEntityRecord->SaveRecord();
 	m_headlessEntityRecordReference.CacheRecordAsReference(headlessEntityRecord);
 
@@ -108,7 +109,7 @@ void UHeadlessEntityComponent::UpdateExistingHeadlessEntityRecord(uint32 headles
 	UHeadlessEntityRecord* headlessEntityRecord = ArgusStaticData::GetMutableRecord<UHeadlessEntityRecord>(headlessEntityId);
 	ARGUS_RETURN_ON_NULL(headlessEntityRecord, ArgusUnrealObjectsLog);
 
-	headlessEntityRecord->UpdateRecord(owningActor->GetWorld(), owningActor->GetActorLocation(), m_entityTemplate);
+	headlessEntityRecord->UpdateRecord(owningActor->GetWorld(), owningActor->GetActorLocation(), ArgusMath::GetYawFromDirection(owningActor->GetActorForwardVector()), m_entityTemplate);
 	headlessEntityRecord->SaveRecord();
 }
 #endif // WITH_EDITOR

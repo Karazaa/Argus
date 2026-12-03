@@ -19,4 +19,11 @@ struct FacingComponent
 	{
 		return m_smoothedFacing.GetValue();
 	}
+
+	void SnapToFacing(float facing)
+	{
+		const float normalizedFacing = ArgusMath::GetNormalizedZeroToTwoPi(facing);
+		m_targetFacing = normalizedFacing;
+		m_smoothedFacing.Reset(normalizedFacing);
+	}
 };

@@ -18,10 +18,13 @@ class ARGUS_API UHeadlessEntityRecord : public UArgusStaticRecord
 public:
 	static FString GetPackagePath(const FString& assetName);
 
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(VisibleAnywhere)
 	FVector m_initialLocation = FVector::ZeroVector;
 
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(VisibleAnywhere)
+	float m_initialFacing = 0.0f;
+
+	UPROPERTY(VisibleAnywhere)
 	FSoftObjectLoadStore_UArgusEntityTemplate m_entityTemplate;
 
 	void OnAsyncLoaded() const override;
@@ -29,7 +32,7 @@ public:
 
 #if WITH_EDITOR
 private:
-	bool UpdateRecord(UWorld* world, const FVector& initialLocation, const FSoftObjectLoadStore_UArgusEntityTemplate& entityTemplate);
+	bool UpdateRecord(UWorld* world, const FVector& initialLocation, float initialFacing, const FSoftObjectLoadStore_UArgusEntityTemplate& entityTemplate);
 	bool UnregisterSelfFromWorldCell(UWorld* world) const;
 	friend class UHeadlessEntityComponent;
 #endif // WITH_EDITOR

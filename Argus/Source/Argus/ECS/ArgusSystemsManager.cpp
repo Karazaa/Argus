@@ -263,13 +263,15 @@ void ArgusSystemsManager::PopulateHeadlessEntities()
 		}
 
 		ArgusEntity headlessEntity = headlessEntityTemplate->MakeEntity();
-		TransformComponent* transformComponent = headlessEntity.GetOrAddComponent<TransformComponent>();
-		if (!transformComponent)
+		if (TransformComponent* transformComponent = headlessEntity.GetOrAddComponent<TransformComponent>())
 		{
-			continue;
+			transformComponent->m_location = headlessEntityRecord->m_initialLocation;
 		}
 
-		transformComponent->m_location = headlessEntityRecord->m_initialLocation;
+		if (FacingComponent* facingComponent = headlessEntity.GetComponent<FacingComponent>())
+		{
+			facingComponent->SnapToFacing(headlessEntityRecord->m_initialFacing);
+		}
 	}
 }
 
