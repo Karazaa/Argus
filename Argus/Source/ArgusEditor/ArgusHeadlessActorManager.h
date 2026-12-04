@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 class AActor;
+class AArgusHeadlessActor;
 
 class ArgusHeadlessActorManager
 {
@@ -17,5 +18,6 @@ private:
 	void OnDuplicateActorsEnd();
 	void OnActorsMoved(TArray<AActor*>&) const;
 
+	TArray<TWeakObjectPtr<AArgusHeadlessActor>> m_queuedDuplicatedActors;
 	bool m_isDuplicatingActors = false;
 };

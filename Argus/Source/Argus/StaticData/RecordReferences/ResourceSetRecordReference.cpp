@@ -30,4 +30,10 @@ void FUResourceSetRecordReference::CacheRecordAsReference(UResourceSetRecord* re
 	m_softObjectPtr = TSoftObjectPtr<UResourceSetRecord>(record);
 	StoreId();
 }
+
+void FUResourceSetRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

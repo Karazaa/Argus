@@ -34,6 +34,7 @@ void UHeadlessEntityComponent::PreSave(FObjectPreSaveContext SaveContext)
 
 void UHeadlessEntityComponent::OnHeadlessActorAdded()
 {
+	m_headlessEntityRecordReference.Reset();
 }
 
 void UHeadlessEntityComponent::OnHeadlessActorUpdated(const FTransform& actorTransform)

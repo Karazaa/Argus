@@ -17,6 +17,7 @@ public:
 #if WITH_EDITOR && WITH_EDITORONLY_DATA
 	void StoreId() const override;
 	void CacheRecordAsReference(UHeadlessEntityRecord* record);
+	void Reset();
 #endif
 
 private:

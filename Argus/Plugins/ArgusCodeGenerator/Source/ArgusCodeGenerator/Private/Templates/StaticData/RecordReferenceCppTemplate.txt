@@ -30,4 +30,10 @@ void F#####Reference::CacheRecordAsReference(#####* record)
 	m_softObjectPtr = TSoftObjectPtr<#####>(record);
 	StoreId();
 }
+
+void F#####Reference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

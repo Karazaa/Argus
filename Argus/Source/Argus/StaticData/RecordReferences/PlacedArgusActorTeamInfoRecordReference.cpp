@@ -30,4 +30,10 @@ void FUPlacedArgusActorTeamInfoRecordReference::CacheRecordAsReference(UPlacedAr
 	m_softObjectPtr = TSoftObjectPtr<UPlacedArgusActorTeamInfoRecord>(record);
 	StoreId();
 }
+
+void FUPlacedArgusActorTeamInfoRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

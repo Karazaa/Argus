@@ -30,4 +30,10 @@ void FUFactionRecordReference::CacheRecordAsReference(UFactionRecord* record)
 	m_softObjectPtr = TSoftObjectPtr<UFactionRecord>(record);
 	StoreId();
 }
+
+void FUFactionRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

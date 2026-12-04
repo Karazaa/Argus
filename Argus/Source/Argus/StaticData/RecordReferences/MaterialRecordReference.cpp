@@ -30,4 +30,10 @@ void FUMaterialRecordReference::CacheRecordAsReference(UMaterialRecord* record)
 	m_softObjectPtr = TSoftObjectPtr<UMaterialRecord>(record);
 	StoreId();
 }
+
+void FUMaterialRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

@@ -30,4 +30,10 @@ void FUHeadlessEntityRecordReference::CacheRecordAsReference(UHeadlessEntityReco
 	m_softObjectPtr = TSoftObjectPtr<UHeadlessEntityRecord>(record);
 	StoreId();
 }
+
+void FUHeadlessEntityRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

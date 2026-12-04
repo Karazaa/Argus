@@ -30,4 +30,10 @@ void FUPersistentWorldTranslationRecordReference::CacheRecordAsReference(UPersis
 	m_softObjectPtr = TSoftObjectPtr<UPersistentWorldTranslationRecord>(record);
 	StoreId();
 }
+
+void FUPersistentWorldTranslationRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

@@ -30,4 +30,10 @@ void FUWorldCellIndexTranslationRecordReference::CacheRecordAsReference(UWorldCe
 	m_softObjectPtr = TSoftObjectPtr<UWorldCellIndexTranslationRecord>(record);
 	StoreId();
 }
+
+void FUWorldCellIndexTranslationRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

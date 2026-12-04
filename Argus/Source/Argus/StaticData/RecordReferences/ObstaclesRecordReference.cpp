@@ -30,4 +30,10 @@ void FUObstaclesRecordReference::CacheRecordAsReference(UObstaclesRecord* record
 	m_softObjectPtr = TSoftObjectPtr<UObstaclesRecord>(record);
 	StoreId();
 }
+
+void FUObstaclesRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

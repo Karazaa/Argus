@@ -30,4 +30,10 @@ void FUArgusActorRecordReference::CacheRecordAsReference(UArgusActorRecord* reco
 	m_softObjectPtr = TSoftObjectPtr<UArgusActorRecord>(record);
 	StoreId();
 }
+
+void FUArgusActorRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

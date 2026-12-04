@@ -30,4 +30,10 @@ void FUAbilityRecordReference::CacheRecordAsReference(UAbilityRecord* record)
 	m_softObjectPtr = TSoftObjectPtr<UAbilityRecord>(record);
 	StoreId();
 }
+
+void FUAbilityRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

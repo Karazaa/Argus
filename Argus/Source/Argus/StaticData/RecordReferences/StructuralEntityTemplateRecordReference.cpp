@@ -30,4 +30,10 @@ void FUStructuralEntityTemplateRecordReference::CacheRecordAsReference(UStructur
 	m_softObjectPtr = TSoftObjectPtr<UStructuralEntityTemplateRecord>(record);
 	StoreId();
 }
+
+void FUStructuralEntityTemplateRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

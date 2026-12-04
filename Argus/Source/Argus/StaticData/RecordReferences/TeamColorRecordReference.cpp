@@ -30,4 +30,10 @@ void FUTeamColorRecordReference::CacheRecordAsReference(UTeamColorRecord* record
 	m_softObjectPtr = TSoftObjectPtr<UTeamColorRecord>(record);
 	StoreId();
 }
+
+void FUTeamColorRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

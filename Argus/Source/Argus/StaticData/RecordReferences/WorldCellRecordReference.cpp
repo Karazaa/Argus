@@ -30,4 +30,10 @@ void FUWorldCellRecordReference::CacheRecordAsReference(UWorldCellRecord* record
 	m_softObjectPtr = TSoftObjectPtr<UWorldCellRecord>(record);
 	StoreId();
 }
+
+void FUWorldCellRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif

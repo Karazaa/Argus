@@ -44,11 +44,7 @@ void ArgusHeadlessActorManager::OnLevelActorAdded(AActor* actor)
 
 	if (m_isDuplicatingActors)
 	{
-		// If we are duplicating actors, we don't even want to try fixing up the HeadlessActorRecords until after finishing duplication. 
-		// Properties from the source actor have not yet been copied over.
-
-		// TODO JAMES: Queue request
-
+		m_queuedDuplicatedActors.Add(TWeakObjectPtr<AArgusHeadlessActor>(argusHeadlessActor));
 		return;
 	}
 
@@ -64,7 +60,17 @@ void ArgusHeadlessActorManager::OnDuplicateActorsEnd()
 {
 	m_isDuplicatingActors = false;
 
-	// TODO JAMES: Process request and empty queue
+	for (int32 i = 0; i < m_queuedDuplicatedActors.Num(); ++i)
+	{
+		if (!m_queuedDuplicatedActors[i].IsValid())
+		{
+			continue;
+		}
+
+		m_queuedDuplicatedActors[i]->OnHeadlessActorUpdated(true);
+	}
+
+	m_queuedDuplicatedActors.Reset();
 }
 
 void ArgusHeadlessActorManager::OnActorsMoved(TArray<AActor*>& actors) const

@@ -30,4 +30,10 @@ void FUTeamAlignmentRecordReference::CacheRecordAsReference(UTeamAlignmentRecord
 	m_softObjectPtr = TSoftObjectPtr<UTeamAlignmentRecord>(record);
 	StoreId();
 }
+
+void FUTeamAlignmentRecordReference::Reset()
+{
+	m_softObjectPtr = nullptr;
+	m_id = 0u;
+}
 #endif
