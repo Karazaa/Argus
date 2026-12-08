@@ -76,10 +76,25 @@ void AArgusCameraActor::UpdateCamera(const UpdateCameraPanningParameters& camera
 {
 	ARGUS_TRACE(AArgusCameraActor::UpdateCamera);
 
+	SpatialPartitioningComponent* spatialPartitioningComponent = ArgusEntity::GetSingletonEntity().GetComponent<SpatialPartitioningComponent>();
+	ARGUS_RETURN_ON_NULL(spatialPartitioningComponent, ArgusUnrealObjectsLog);
+
 	UpdateCameraOrbitInternal(deltaTime);
 	UpdateCameraPanning(cameraParameters, deltaTime);
 	UpdateCameraZoomInternal(deltaTime);
-	UpdateEntitiesInViewFrustrum(playerTeam);
+
+	CameraFrustrumEdges cameraFrustrumEdges;
+	PopulateCameraFrustrumEdges(cameraFrustrumEdges);
+
+	const FVector groundPlaneLocation = FVector::ZeroVector;
+	const FVector flyingPlaneLocation = FVector(0.0f, 0.0f, spatialPartitioningComponent->m_flyingPlaneHeight);
+	TArray<FVector, TInlineAllocator<4>> groundIntersectionPolygon;
+	TArray<FVector, TInlineAllocator<4>> flyingIntersectionPolygon;
+
+	IntersectCameraFrustrumEdgesWithPlane(groundPlaneLocation, FVector::UpVector, cameraFrustrumEdges, groundIntersectionPolygon);
+	IntersectCameraFrustrumEdgesWithPlane(flyingPlaneLocation, FVector::UpVector, cameraFrustrumEdges, flyingIntersectionPolygon);
+
+	UpdateEntitiesInViewFrustrum(playerTeam, groundIntersectionPolygon, flyingIntersectionPolygon);
 	AsyncTraceToGround();
 
 	m_zoomInputThisFrame = 0.0f;
@@ -293,7 +308,7 @@ void AArgusCameraActor::UpdateCameraZoomInternal(const float deltaTime)
 	SetActorLocation(m_cameraLocationWithoutZoom + (m_currentZoomTranslationAmount.GetValue() * forwardVector));
 }
 
-void AArgusCameraActor::UpdateEntitiesInViewFrustrum(ETeam playerTeam)
+void AArgusCameraActor::UpdateEntitiesInViewFrustrum(ETeam playerTeam,  const TArray<FVector, TInlineAllocator<4>>& groundIntersectionPolygon, const TArray<FVector, TInlineAllocator<4>>& flyingIntersectionPolygon)
 {
 	ARGUS_TRACE(AArgusCameraActor::UpdateEntitiesInViewFrustrum);
 
@@ -315,17 +330,11 @@ void AArgusCameraActor::UpdateEntitiesInViewFrustrum(ETeam playerTeam)
 		}
 	});
 
-	CameraFrustrumEdges cameraFrustrumEdges;
-	PopulateCameraFrustrumEdges(cameraFrustrumEdges);
-
-	const FVector groundPlaneLocation = FVector::ZeroVector;
-	const FVector flyingPlaneLocation = FVector(0.0f, 0.0f, spatialPartitioningComponent->m_flyingPlaneHeight);
-
-	QueryEntitiesInFrustrum(groundPlaneLocation, cameraFrustrumEdges, spatialPartitioningComponent->m_argusEntityKDTree, playerTeam);
-	QueryEntitiesInFrustrum(flyingPlaneLocation, cameraFrustrumEdges, spatialPartitioningComponent->m_flyingArgusEntityKDTree, playerTeam);
+	QueryEntitiesInFrustrum(groundIntersectionPolygon, spatialPartitioningComponent->m_argusEntityKDTree, playerTeam);
+	QueryEntitiesInFrustrum(flyingIntersectionPolygon, spatialPartitioningComponent->m_flyingArgusEntityKDTree, playerTeam);
 }
 
-void AArgusCameraActor::PopulateCameraFrustrumEdges(CameraFrustrumEdges& frustrumEdgesToPopulate)
+void AArgusCameraActor::PopulateCameraFrustrumEdges(CameraFrustrumEdges& frustrumEdgesToPopulate) const
 {
 	ARGUS_TRACE(AArgusCameraActor::PopulateCameraFrustrumEdges);
 
@@ -368,21 +377,24 @@ void AArgusCameraActor::PopulateCameraFrustrumEdges(CameraFrustrumEdges& frustru
 	frustrumEdgesToPopulate.m_bottomRightDirection = (ArgusMath::ToUnrealVector(centerOfFarPlane - farUpOffset + farRightOffset) - frustrumEdgesToPopulate.m_bottomRightLocation).GetSafeNormal();
 }
 
-void AArgusCameraActor::QueryEntitiesInFrustrum(const FVector& planeLocation, const CameraFrustrumEdges& cameraFrustrumEdges, ArgusEntityKDTree& entityKDTree, ETeam playerTeam) const
+bool AArgusCameraActor::IntersectCameraFrustrumEdgesWithPlane(const FVector& planeLocation, const FVector& planeNormal, const CameraFrustrumEdges& cameraFrustrumEdges, TArray<FVector, TInlineAllocator<4>>& outIntersectionPolygon) const
+{
+	outIntersectionPolygon.SetNum(4);
+
+	if (!ArgusMath::GetRayToPlaneIntersection(cameraFrustrumEdges.m_topLeftLocation, cameraFrustrumEdges.m_topLeftDirection, planeLocation, planeNormal, outIntersectionPolygon[0]) ||
+		!ArgusMath::GetRayToPlaneIntersection(cameraFrustrumEdges.m_topRightLocation, cameraFrustrumEdges.m_topRightDirection, planeLocation, planeNormal, outIntersectionPolygon[1]) ||
+		!ArgusMath::GetRayToPlaneIntersection(cameraFrustrumEdges.m_bottomRightLocation, cameraFrustrumEdges.m_bottomRightDirection, planeLocation, planeNormal, outIntersectionPolygon[2]) ||
+		!ArgusMath::GetRayToPlaneIntersection(cameraFrustrumEdges.m_bottomLeftLocation, cameraFrustrumEdges.m_bottomLeftDirection, planeLocation, planeNormal, outIntersectionPolygon[3]))
+	{
+		return false;
+	}
+
+	return true;
+}
+
+void AArgusCameraActor::QueryEntitiesInFrustrum(const TArray<FVector, TInlineAllocator<4>>& intersectionPolygon, ArgusEntityKDTree& entityKDTree, ETeam playerTeam) const
 {
 	ARGUS_TRACE(AArgusCameraActor::QueryEntitiesInFrustrum);
-
-	const FVector planeNormal = FVector::UpVector;
-	TArray<FVector> intersectionPolygon;
-	intersectionPolygon.SetNumZeroed(4);
-
-	if (!ArgusMath::GetRayToPlaneIntersection(cameraFrustrumEdges.m_topLeftLocation, cameraFrustrumEdges.m_topLeftDirection, planeLocation, planeNormal, intersectionPolygon[0]) ||
-		!ArgusMath::GetRayToPlaneIntersection(cameraFrustrumEdges.m_topRightLocation, cameraFrustrumEdges.m_topRightDirection, planeLocation, planeNormal, intersectionPolygon[1]) ||
-		!ArgusMath::GetRayToPlaneIntersection(cameraFrustrumEdges.m_bottomRightLocation, cameraFrustrumEdges.m_bottomRightDirection, planeLocation, planeNormal, intersectionPolygon[2]) ||
-		!ArgusMath::GetRayToPlaneIntersection(cameraFrustrumEdges.m_bottomLeftLocation, cameraFrustrumEdges.m_bottomLeftDirection, planeLocation, planeNormal, intersectionPolygon[3]))
-	{
-		return;
-	}
 
 	TArray<uint16> entityIdsWithinBounds;
 	entityKDTree.FindArgusEntityIdsWithinConvexPoly(entityIdsWithinBounds, intersectionPolygon);

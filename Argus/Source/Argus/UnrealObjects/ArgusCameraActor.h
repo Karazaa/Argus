@@ -121,10 +121,12 @@ private:
 	void UpdateCameraOrbitInternal(const float deltaTime);
 	void UpdateCameraPanning(const UpdateCameraPanningParameters& cameraParameters, const float deltaTime);
 	void UpdateCameraZoomInternal(const float deltaTime);
-	void UpdateEntitiesInViewFrustrum(ETeam playerTeam);
+	void UpdateEntitiesInViewFrustrum(ETeam playerTeam, const TArray<FVector, TInlineAllocator<4>>& groundIntersectionPolygon, const TArray<FVector, TInlineAllocator<4>>& flyingIntersectionPolygon);
 
-	void PopulateCameraFrustrumEdges(CameraFrustrumEdges& frustrumEdgesToPopulate);
-	void QueryEntitiesInFrustrum(const FVector& planeLocation, const CameraFrustrumEdges& cameraFrustrumEdges, ArgusEntityKDTree& entityKDTree, ETeam playerTeam) const;
+	void PopulateCameraFrustrumEdges(CameraFrustrumEdges& frustrumEdgesToPopulate) const;
+	bool IntersectCameraFrustrumEdgesWithPlane(const FVector& planeLocation, const FVector& planeNormal, const CameraFrustrumEdges& cameraFrustrumEdges, TArray<FVector, TInlineAllocator<4>>& outIntersectionPolygon) const;
+
+	void QueryEntitiesInFrustrum(const TArray<FVector, TInlineAllocator<4>>& intersectionPolygon, ArgusEntityKDTree& entityKDTree, ETeam playerTeam) const;
 	
 	void PopulateTraceStartAndEnd(FVector& outTraceStart, FVector& outTraceEnd) const;
 	void TraceToGround(TOptional<FHitResult>& hitResult);
