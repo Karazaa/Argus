@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "Misc/Optional.h"
 #include "Systems/FogOfWarSystems.h"
+#include "Systems/WorldCellSystems.h"
 
 uint8 AArgusCameraActor::s_numWidgetPanningBlockers = 0u;
 FVector AArgusCameraActor::s_moveUpDir = FVector::UpVector;
@@ -93,6 +94,9 @@ void AArgusCameraActor::UpdateCamera(const UpdateCameraPanningParameters& camera
 
 	IntersectCameraFrustrumEdgesWithPlane(groundPlaneLocation, FVector::UpVector, cameraFrustrumEdges, groundIntersectionPolygon);
 	IntersectCameraFrustrumEdgesWithPlane(flyingPlaneLocation, FVector::UpVector, cameraFrustrumEdges, flyingIntersectionPolygon);
+
+	TArray<FIntVector2> overlappedWorldCellIndices;
+	WorldCellSystems::GetWorldCellIndicesForPolygonAABB(GetWorld(), groundIntersectionPolygon, overlappedWorldCellIndices);
 
 	UpdateEntitiesInViewFrustrum(playerTeam, groundIntersectionPolygon, flyingIntersectionPolygon);
 	AsyncTraceToGround();

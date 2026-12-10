@@ -32,20 +32,16 @@ void WorldCellSystems::RunSystems(float deltaTime)
 	});
 }
 
-const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForIndicies(TSoftObjectPtr<UWorld>& persistentWorld, int32 worldCellX, int32 worldCellY)
+const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForIndicies(UWorld* world, int32 worldCellX, int32 worldCellY)
 {
 	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecordForIndicies);
 
-	if (persistentWorld.IsNull())
-	{
-		ARGUS_ERROR_NULL(ArgusECSLog, persistentWorld);
-		return nullptr;
-	}
+	ARGUS_RETURN_ON_NULL_POINTER(world, ArgusECSLog);
 
 	const UPersistentWorldTranslationRecord* persistentWorldTranslationRecord = ArgusStaticData::GetRecord<UPersistentWorldTranslationRecord>(ArgusECSConstants::k_persistentWorldTranslationRecordId);
 	ARGUS_RETURN_ON_NULL_POINTER(persistentWorldTranslationRecord, ArgusECSLog);
 
-	const uint32* worldCellIndexTranslationRecordId = persistentWorldTranslationRecord->m_persistentWorldToRecordId.Find(persistentWorld);
+	const uint32* worldCellIndexTranslationRecordId = persistentWorldTranslationRecord->m_persistentWorldToRecordId.Find(TSoftObjectPtr<UWorld>(world));
 	ARGUS_RETURN_ON_NULL_POINTER(worldCellIndexTranslationRecordId, ArgusECSLog);
 
 	const UWorldCellIndexTranslationRecord* worldCellIndexTranslationRecord = ArgusStaticData::GetRecord<UWorldCellIndexTranslationRecord>(*worldCellIndexTranslationRecordId);
@@ -65,8 +61,7 @@ const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordPerEntity(const Worl
 	ARGUS_RETURN_ON_NULL_POINTER(worldCellComponent, ArgusECSLog);
 	ARGUS_RETURN_ON_NULL_POINTER(worldReferenceComponent, ArgusECSLog);
 
-	TSoftObjectPtr<UWorld> worldSoftPointer = TSoftObjectPtr<UWorld>(worldReferenceComponent->m_persistentWorldSoftObjectPath);
-	const UWorldCellRecord* worldCellRecord = GetWorldCellRecordForIndicies(worldSoftPointer, worldCellComponent->m_cellXCoordinate, worldCellComponent->m_cellYCoordinate);
+	const UWorldCellRecord* worldCellRecord = GetWorldCellRecordForIndicies(worldReferenceComponent->m_worldPointer, worldCellComponent->m_cellXCoordinate, worldCellComponent->m_cellYCoordinate);
 	ARGUS_RETURN_ON_NULL_POINTER(worldCellRecord, ArgusECSLog);
 
 	return worldCellRecord;
@@ -90,8 +85,7 @@ UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForLocation(UWorld* world,
 	const int32 cellXCoordinate = cellX < 0.0f ? FMath::CeilToInt32(cellX) : FMath::FloorToInt32(cellX);
 	const int32 cellYCoordinate = cellY < 0.0f ? FMath::CeilToInt32(cellY) : FMath::FloorToInt32(cellY);
 	
-	TSoftObjectPtr<UWorld> worldSoftPtr = TSoftObjectPtr<UWorld>(world);
-	return const_cast<UWorldCellRecord*>(GetWorldCellRecordForIndicies(worldSoftPtr, cellXCoordinate, cellYCoordinate));
+	return const_cast<UWorldCellRecord*>(GetWorldCellRecordForIndicies(world, cellXCoordinate, cellYCoordinate));
 }
 #endif // WITH_EDITOR
 
