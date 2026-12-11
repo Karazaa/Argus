@@ -79,6 +79,8 @@ void AArgusCameraActor::UpdateCamera(const UpdateCameraPanningParameters& camera
 
 	SpatialPartitioningComponent* spatialPartitioningComponent = ArgusEntity::GetSingletonEntity().GetComponent<SpatialPartitioningComponent>();
 	ARGUS_RETURN_ON_NULL(spatialPartitioningComponent, ArgusUnrealObjectsLog);
+	WorldCellManagementComponent* worldCellManagementComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldCellManagementComponent>();
+	ARGUS_RETURN_ON_NULL(worldCellManagementComponent, ArgusUnrealObjectsLog);
 
 	UpdateCameraOrbitInternal(deltaTime);
 	UpdateCameraPanning(cameraParameters, deltaTime);
@@ -95,8 +97,7 @@ void AArgusCameraActor::UpdateCamera(const UpdateCameraPanningParameters& camera
 	IntersectCameraFrustrumEdgesWithPlane(groundPlaneLocation, FVector::UpVector, cameraFrustrumEdges, groundIntersectionPolygon);
 	IntersectCameraFrustrumEdgesWithPlane(flyingPlaneLocation, FVector::UpVector, cameraFrustrumEdges, flyingIntersectionPolygon);
 
-	TArray<FIntVector2> overlappedWorldCellIndices;
-	WorldCellSystems::GetWorldCellIndicesForPolygonAABB(GetWorld(), groundIntersectionPolygon, overlappedWorldCellIndices);
+	WorldCellSystems::GetWorldCellIndicesForPolygonAABB(groundIntersectionPolygon, worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum);
 
 	UpdateEntitiesInViewFrustrum(playerTeam, groundIntersectionPolygon, flyingIntersectionPolygon);
 	AsyncTraceToGround();

@@ -54,6 +54,7 @@
 #include "DynamicAllocComponentDefinitions\TeamCommanderCombatDataComponent.h"
 #include "DynamicAllocComponentDefinitions\TeamCommanderComponent.h"
 #include "DynamicAllocComponentDefinitions\TeamCommanderResourceDataComponent.h"
+#include "DynamicAllocComponentDefinitions\WorldCellManagementComponent.h"
 #include "DynamicAllocComponentDefinitions\WorldReferenceComponent.h"
 
 class FArchive;
@@ -89,7 +90,7 @@ public:
 	static void DrawComponentsDebug(uint16 entityId);
 #endif //!UE_BUILD_SHIPPING
 
-	static constexpr uint32 k_numComponentTypes = 42;
+	static constexpr uint32 k_numComponentTypes = 43;
 
 	// Begin component specific template specifiers.
 	
@@ -3498,6 +3499,66 @@ public:
 		}
 
 		return s_TeamCommanderResourceDataComponents[entityId];
+	}
+#pragma endregion
+#pragma region WorldCellManagementComponent
+private:
+	static ArgusMap<uint16, WorldCellManagementComponent*, ArgusSetAllocator<1> > s_WorldCellManagementComponents;
+public:
+	template<>
+	inline WorldCellManagementComponent* GetComponent<WorldCellManagementComponent>(uint16 entityId)
+	{
+		if (UNLIKELY(entityId >= ArgusECSConstants::k_maxEntities))
+		{
+			ARGUS_LOG(ArgusECSLog, Error, TEXT("[%s] Invalid entity id %d, used when getting %s."), ARGUS_FUNCNAME, entityId, ARGUS_NAMEOF(WorldCellManagementComponent));
+			return nullptr;
+		}
+
+		if (!s_WorldCellManagementComponents.Contains(entityId))
+		{
+			return nullptr;
+		}
+
+		return s_WorldCellManagementComponents[entityId];
+	}
+
+	template<>
+	inline WorldCellManagementComponent* AddComponent<WorldCellManagementComponent>(uint16 entityId)
+	{
+		if (UNLIKELY(entityId >= ArgusECSConstants::k_maxEntities))
+		{
+			ARGUS_LOG(ArgusECSLog, Error, TEXT("[%s] Invalid entity id %d, used when adding %s."), ARGUS_FUNCNAME, entityId, ARGUS_NAMEOF(WorldCellManagementComponent));
+			return nullptr;
+		}
+
+		if (UNLIKELY(s_WorldCellManagementComponents.Contains(entityId)))
+		{
+			ARGUS_LOG(ArgusECSLog, Warning, TEXT("[%s] Attempting to add a %s to entity %d, which already has one."), ARGUS_FUNCNAME, ARGUS_NAMEOF(WorldCellManagementComponent), entityId);
+			return s_WorldCellManagementComponents[entityId];
+		}
+
+		WorldCellManagementComponent* output = new (ArgusMemorySource::Allocate<WorldCellManagementComponent>()) WorldCellManagementComponent();
+		s_WorldCellManagementComponents.Emplace(entityId, output);
+		return output;
+	}
+
+	template<>
+	inline WorldCellManagementComponent* GetOrAddComponent<WorldCellManagementComponent>(uint16 entityId)
+	{
+		if (UNLIKELY(entityId >= ArgusECSConstants::k_maxEntities))
+		{
+			ARGUS_LOG(ArgusECSLog, Error, TEXT("[%s] Invalid entity id %d, used when adding %s."), ARGUS_FUNCNAME, entityId, ARGUS_NAMEOF(WorldCellManagementComponent));
+			return nullptr;
+		}
+
+		if (!s_WorldCellManagementComponents.Contains(entityId))
+		{
+			WorldCellManagementComponent* output = new (ArgusMemorySource::Allocate<WorldCellManagementComponent>()) WorldCellManagementComponent();
+			s_WorldCellManagementComponents.Emplace(entityId, output);
+			return output;
+		}
+
+		return s_WorldCellManagementComponents[entityId];
 	}
 #pragma endregion
 #pragma region WorldReferenceComponent

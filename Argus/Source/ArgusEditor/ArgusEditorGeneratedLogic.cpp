@@ -47,6 +47,7 @@
 #include "AssetFactories/ComponentDataFactories/TeamCommanderCombatDataComponentDataFactory.h"
 #include "AssetFactories/ComponentDataFactories/TeamCommanderComponentDataFactory.h"
 #include "AssetFactories/ComponentDataFactories/TeamCommanderResourceDataComponentDataFactory.h"
+#include "AssetFactories/ComponentDataFactories/WorldCellManagementComponentDataFactory.h"
 #include "AssetFactories/ComponentDataFactories/WorldReferenceComponentDataFactory.h"
 
 // Static Record Includes
@@ -153,6 +154,8 @@ void ArgusEditorModule::RegisterAssetActions(IAssetTools& assetTools) const
 	assetTools.RegisterAssetTypeActions(actionsTeamCommanderComponentData);
 	TSharedRef<IAssetTypeActions> actionsTeamCommanderResourceDataComponentData = MakeShareable(new FAssetTypeActions_TeamCommanderResourceDataComponentData);
 	assetTools.RegisterAssetTypeActions(actionsTeamCommanderResourceDataComponentData);
+	TSharedRef<IAssetTypeActions> actionsWorldCellManagementComponentData = MakeShareable(new FAssetTypeActions_WorldCellManagementComponentData);
+	assetTools.RegisterAssetTypeActions(actionsWorldCellManagementComponentData);
 	TSharedRef<IAssetTypeActions> actionsWorldReferenceComponentData = MakeShareable(new FAssetTypeActions_WorldReferenceComponentData);
 	assetTools.RegisterAssetTypeActions(actionsWorldReferenceComponentData);
 
