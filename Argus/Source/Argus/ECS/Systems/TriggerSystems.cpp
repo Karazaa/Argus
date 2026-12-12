@@ -8,7 +8,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ArgusECSDebugger.h"
-#include "DrawDebugHelpers.h"
+#include "ArgusDebugDrawHelpers.h"
 #endif //!UE_BUILD_SHIPPING
 
 void TriggerSystems::RunSystems(float deltaTime)
@@ -105,14 +105,7 @@ void TriggerSystems::UpdatePolygonTriggerOverlaps(const TriggerSystemsArgs& comp
 	{
 		if (ArgusECSDebugger::ShouldShowTriggerDebugForEntity(components.m_entity.GetId()))
 		{
-			const FVector heightAdjustment = FVector(0.0f, 0.0f, ArgusECSConstants::k_debugDrawHeightAdjustment);
-			for (int32 i = 1; i < components.m_relativePolygonComponent->m_worldSpaceUnrealVerticies.Num(); ++i)
-			{
-				DrawDebugLine(worldReferenceComponent->m_worldPointer, components.m_relativePolygonComponent->m_worldSpaceUnrealVerticies[i - 1] + heightAdjustment, 
-								components.m_relativePolygonComponent->m_worldSpaceUnrealVerticies[i] + heightAdjustment, FColor::Green, false, -1.0f, 0, ArgusECSConstants::k_debugDrawLineWidth);
-			}
-			DrawDebugLine(worldReferenceComponent->m_worldPointer, components.m_relativePolygonComponent->m_worldSpaceUnrealVerticies[components.m_relativePolygonComponent->m_worldSpaceUnrealVerticies.Num() - 1] + heightAdjustment, 
-							components.m_relativePolygonComponent->m_worldSpaceUnrealVerticies[0] + heightAdjustment, FColor::Green, false, -1.0f, 0, ArgusECSConstants::k_debugDrawLineWidth);
+			ArgusDebugDrawHelpers::DrawDebugPolygon(worldReferenceComponent->m_worldPointer, components.m_relativePolygonComponent->m_worldSpaceUnrealVerticies, FColor::Green);
 		}
 	}
 #endif //!UE_BUILD_SHIPPING

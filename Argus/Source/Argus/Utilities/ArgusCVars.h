@@ -15,6 +15,7 @@ public:
 	static TAutoConsoleVariable<bool> CVarDrawECSDebugger;
 	static TAutoConsoleVariable<bool> CVarDrawMemoryDebugger;
 	static TAutoConsoleVariable<bool> CVarShowObstacleDebug;
+	static TAutoConsoleVariable<bool> CVarShowCameraFrustrumDebug;
 	static TAutoConsoleVariable<bool> CVarDrawSaveManagerDebugger;
 #endif //!UE_BUILD_SHIPPING
 };

@@ -12,6 +12,11 @@
 #include "Systems/FogOfWarSystems.h"
 #include "Systems/WorldCellSystems.h"
 
+#if !UE_BUILD_SHIPPING
+#include "ArgusCVars.h"
+#include "ArgusDebugDrawHelpers.h"
+#endif // !UE_BUILD_SHIPPING
+
 uint8 AArgusCameraActor::s_numWidgetPanningBlockers = 0u;
 FVector AArgusCameraActor::s_moveUpDir = FVector::UpVector;
 FVector AArgusCameraActor::s_moveRightDir = FVector::RightVector;
@@ -96,6 +101,17 @@ void AArgusCameraActor::UpdateCamera(const UpdateCameraPanningParameters& camera
 
 	IntersectCameraFrustrumEdgesWithPlane(groundPlaneLocation, FVector::UpVector, cameraFrustrumEdges, groundIntersectionPolygon);
 	IntersectCameraFrustrumEdgesWithPlane(flyingPlaneLocation, FVector::UpVector, cameraFrustrumEdges, flyingIntersectionPolygon);
+
+#if !UE_BUILD_SHIPPING
+	if (ArgusCVars::CVarShowCameraFrustrumDebug.GetValueOnGameThread())
+	{
+		if (UWorld* worldPointer = GetWorld())
+		{
+			ArgusDebugDrawHelpers::DrawDebugPolygon(worldPointer, groundIntersectionPolygon, FColor::Orange);
+			ArgusDebugDrawHelpers::DrawDebugPolygon(worldPointer, flyingIntersectionPolygon, FColor::Yellow);
+		}
+	}
+#endif // !UE_BUILD_SHIPPING
 
 	WorldCellSystems::GetWorldCellIndicesForPolygonAABB(groundIntersectionPolygon, worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum);
 
