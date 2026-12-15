@@ -533,6 +533,9 @@ bool ComponentImplementationGenerator::PopulateAtomicFormattingFunction(Underlyi
 		case UnderlyingType::NavAgentSelector:
 			functionToPopulate = FormatImGuiNavAgentSelectorField;
 			break;
+		case UnderlyingType::CellIndexKey:
+			functionToPopulate = FormatImGuiCustomTypeField;
+			break;
 		default:
 			// TODO JAMES: Set some breakpoints here and capture any data types we don't currently have represented.
 			return false;

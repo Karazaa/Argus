@@ -126,6 +126,5 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 	for (const FCellIndexKey& cellSublevelToUnload : worldCellManagementComponent->m_tempLoadedCellSublevelCache)
 	{
 		// TODO JAMES: Actually unload sublevel
-		worldCellManagementComponent->m_loadedCellSublevels.Add(cellSublevelToUnload);
 	}
 }

@@ -29,7 +29,8 @@ enum UnderlyingType : uint8
 	Enum,
 	Observers,
 	ConstructionData,
-	NavAgentSelector
+	NavAgentSelector,
+	CellIndexKey
 };
 
 enum ContainerType : uint8

@@ -36,12 +36,56 @@ void WorldCellManagementComponent::DrawComponentDebug() const
 		ImGui::TableNextColumn();
 		ImGui::Text("m_cellsOverlappedByCameraFrustrum");
 		ImGui::TableNextColumn();
+		ImGui::Text("Array max is currently = %d", m_cellsOverlappedByCameraFrustrum.Max());
+		if (m_cellsOverlappedByCameraFrustrum.IsEmpty())
+		{
+			ImGui::Text("Array is empty");
+		}
+		else
+		{
+			ImGui::Text("Size of array = %d", m_cellsOverlappedByCameraFrustrum.Num());
+			ImGui::Indent();
+			for (int32 i = 0; i < m_cellsOverlappedByCameraFrustrum.Num(); ++i)
+			{
+				if (i != 0) ImGui::Separator();
+				m_cellsOverlappedByCameraFrustrum[i].DrawImGuiDebug();
+			}
+			ImGui::Unindent();
+		}
 		ImGui::TableNextColumn();
 		ImGui::Text("m_loadedCellSublevels");
 		ImGui::TableNextColumn();
+		if (m_loadedCellSublevels.IsEmpty())
+		{
+			ImGui::Text("Set is empty");
+		}
+		else
+		{
+			ImGui::Text("Size of set = %d", m_loadedCellSublevels.Num());
+			ImGui::Indent();
+			for (const auto& element_m_loadedCellSublevels : m_loadedCellSublevels)
+			{
+				element_m_loadedCellSublevels.DrawImGuiDebug();
+			}
+			ImGui::Unindent();
+		}
 		ImGui::TableNextColumn();
 		ImGui::Text("m_tempLoadedCellSublevelCache");
 		ImGui::TableNextColumn();
+		if (m_tempLoadedCellSublevelCache.IsEmpty())
+		{
+			ImGui::Text("Set is empty");
+		}
+		else
+		{
+			ImGui::Text("Size of set = %d", m_tempLoadedCellSublevelCache.Num());
+			ImGui::Indent();
+			for (const auto& element_m_tempLoadedCellSublevelCache : m_tempLoadedCellSublevelCache)
+			{
+				element_m_tempLoadedCellSublevelCache.DrawImGuiDebug();
+			}
+			ImGui::Unindent();
+		}
 		ImGui::EndTable();
 	}
 #endif //!UE_BUILD_SHIPPING

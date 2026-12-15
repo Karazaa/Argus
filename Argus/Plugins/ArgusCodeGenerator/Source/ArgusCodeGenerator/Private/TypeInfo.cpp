@@ -216,6 +216,10 @@ UnderlyingType TypeInfo::DetermineType(const std::string& typeString, const std:
 	{
 		output = UnderlyingType::NavAgentSelector;
 	}
+	else if (typeString.find("FCellIndexKey") != std::string::npos)
+	{
+		output = UnderlyingType::CellIndexKey;
+	}
 
 	return output;
 }
