@@ -23,13 +23,13 @@ void WorldCellSystems::RunSystems(float deltaTime)
 
 	const SpatialPartitioningComponent* spatialPartitioningComponent = ArgusEntity::GetSingletonEntity().GetComponent<SpatialPartitioningComponent>();
 	ARGUS_RETURN_ON_NULL(spatialPartitioningComponent, ArgusECSLog);
-	const WorldReferenceComponent* worldReferenceComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldReferenceComponent>();
-	ARGUS_RETURN_ON_NULL(worldReferenceComponent, ArgusECSLog);
 
-	ArgusIterators::IterateSystemsArgs<WorldCellSystemsArgs>([spatialPartitioningComponent, worldReferenceComponent](const WorldCellSystemsArgs& components)
+	ArgusIterators::IterateSystemsArgs<WorldCellSystemsArgs>([spatialPartitioningComponent](const WorldCellSystemsArgs& components)
 	{
 		UpdateWorldCellLocationPerEntity(components, spatialPartitioningComponent);
 	});
+
+	UpdateWorldCellSublevelLoadState();
 }
 
 const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForIndicies(UWorld* world, int32 worldCellX, int32 worldCellY)
@@ -102,4 +102,30 @@ void WorldCellSystems::UpdateWorldCellLocationPerEntity(const WorldCellSystemsAr
 	
 	components.m_worldCellComponent->m_cellXCoordinate = cellX < 0.0f ? FMath::CeilToInt32(cellX) : FMath::FloorToInt32(cellX);
 	components.m_worldCellComponent->m_cellYCoordinate = cellY < 0.0f ? FMath::CeilToInt32(cellY) : FMath::FloorToInt32(cellY);
+}
+
+void WorldCellSystems::UpdateWorldCellSublevelLoadState()
+{
+	ARGUS_TRACE(WorldCellSystems::UpdateWorldCellSublevelLoadState);
+
+	WorldCellManagementComponent* worldCellManagementComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldCellManagementComponent>();
+	ARGUS_RETURN_ON_NULL(worldCellManagementComponent, ArgusUnrealObjectsLog);
+
+	worldCellManagementComponent->CacheLastFramesLoadedCellSublevels();
+
+	for (int32 i = 0; i < worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum.Num(); ++i)
+	{
+		if (!worldCellManagementComponent->WasFrustrumEntryLoaded(i))
+		{
+			// TODO JAMES: Actually load sublevel and defer the marking of the level as loaded.
+		}
+
+		worldCellManagementComponent->MarkFrustrumEntryLoaded(i);
+	}
+
+	for (const FCellIndexKey& cellSublevelToUnload : worldCellManagementComponent->m_tempLoadedCellSublevelCache)
+	{
+		// TODO JAMES: Actually unload sublevel
+		worldCellManagementComponent->m_loadedCellSublevels.Add(cellSublevelToUnload);
+	}
 }

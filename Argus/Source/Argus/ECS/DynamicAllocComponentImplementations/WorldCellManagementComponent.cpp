@@ -15,7 +15,8 @@
 void WorldCellManagementComponent::Reset()
 {
 	m_cellsOverlappedByCameraFrustrum.Reset();
-	m_loadedCells.Reset();
+	m_loadedCellSublevels.Reset();
+	m_tempLoadedCellSublevelCache.Reset();
 }
 
 void WorldCellManagementComponent::Serialize(FArchive& archive)
@@ -36,7 +37,10 @@ void WorldCellManagementComponent::DrawComponentDebug() const
 		ImGui::Text("m_cellsOverlappedByCameraFrustrum");
 		ImGui::TableNextColumn();
 		ImGui::TableNextColumn();
-		ImGui::Text("m_loadedCells");
+		ImGui::Text("m_loadedCellSublevels");
+		ImGui::TableNextColumn();
+		ImGui::TableNextColumn();
+		ImGui::Text("m_tempLoadedCellSublevelCache");
 		ImGui::TableNextColumn();
 		ImGui::EndTable();
 	}

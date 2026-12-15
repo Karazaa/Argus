@@ -87,4 +87,5 @@ public:
 
 private:
 	static void UpdateWorldCellLocationPerEntity(const WorldCellSystemsArgs& components, const SpatialPartitioningComponent* spatialPartitioningComponent);
+	static void UpdateWorldCellSublevelLoadState();
 };
