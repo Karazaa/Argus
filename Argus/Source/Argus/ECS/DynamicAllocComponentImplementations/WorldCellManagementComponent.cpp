@@ -63,7 +63,9 @@ void WorldCellManagementComponent::DrawComponentDebug() const
 		{
 			ImGui::Text("Size of set = %d", m_loadedCellSublevels.Num());
 			ImGui::Indent();
-			for (const auto& element_m_loadedCellSublevels : m_loadedCellSublevels)
+			auto array_m_loadedCellSublevels = m_loadedCellSublevels.Array();
+			array_m_loadedCellSublevels.Sort();
+			for (const auto& element_m_loadedCellSublevels : array_m_loadedCellSublevels)
 			{
 				element_m_loadedCellSublevels.DrawImGuiDebug();
 			}
@@ -80,7 +82,9 @@ void WorldCellManagementComponent::DrawComponentDebug() const
 		{
 			ImGui::Text("Size of set = %d", m_tempLoadedCellSublevelCache.Num());
 			ImGui::Indent();
-			for (const auto& element_m_tempLoadedCellSublevelCache : m_tempLoadedCellSublevelCache)
+			auto array_m_tempLoadedCellSublevelCache = m_tempLoadedCellSublevelCache.Array();
+			array_m_tempLoadedCellSublevelCache.Sort();
+			for (const auto& element_m_tempLoadedCellSublevelCache : array_m_tempLoadedCellSublevelCache)
 			{
 				element_m_tempLoadedCellSublevelCache.DrawImGuiDebug();
 			}

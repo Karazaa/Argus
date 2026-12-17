@@ -219,6 +219,7 @@ UnderlyingType TypeInfo::DetermineType(const std::string& typeString, const std:
 	else if (typeString.find("FCellIndexKey") != std::string::npos)
 	{
 		output = UnderlyingType::CellIndexKey;
+		m_supportsSorting = true;
 	}
 
 	return output;

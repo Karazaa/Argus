@@ -440,7 +440,14 @@ void ComponentImplementationGenerator::GeneratePerVariableImGuiText(const std::v
 				FormatImGuiMapField(typeInfo.m_cleanVariableName, extraData, secondExtraData, outParsedVariableContents, atomicFieldFormattingFunction, secondAtomicFieldFormattingFunction);
 				break;
 			case ContainerType::Set:
-				FormatImGuiSetField(typeInfo.m_cleanVariableName, extraData, outParsedVariableContents, atomicFieldFormattingFunction);
+				if (typeInfo.m_supportsSorting)
+				{
+					FormatImGuiSortedSetField(typeInfo.m_cleanVariableName, extraData, outParsedVariableContents, atomicFieldFormattingFunction);
+				}
+				else
+				{
+					FormatImGuiSetField(typeInfo.m_cleanVariableName, extraData, outParsedVariableContents, atomicFieldFormattingFunction);
+				}
 				break;
 			case ContainerType::Optional:
 				atomicFieldFormattingFunction = FormatImGuiOptionalField;
@@ -655,6 +662,31 @@ void ComponentImplementationGenerator::FormatImGuiSetField(const std::string& va
 	outParsedVariableContents.push_back(std::vformat("\t\t\tImGui::Text(\"Size of set = %d\", {}.Num());", std::make_format_args(variableName)));
 	outParsedVariableContents.push_back("\t\t\tImGui::Indent();");
 	outParsedVariableContents.push_back(std::vformat("\t\t\tfor (const auto& element_{} : {})", std::make_format_args(variableName, variableName)));
+	outParsedVariableContents.push_back("\t\t\t{");
+	std::string subVariableName = std::vformat("element_{}", std::make_format_args(variableName));
+	std::string prefix = "\t\t";
+	if (elementFormattingFunction)
+	{
+		elementFormattingFunction(subVariableName, extraData, prefix, outParsedVariableContents);
+	}
+	outParsedVariableContents.push_back("\t\t\t}");
+	outParsedVariableContents.push_back("\t\t\tImGui::Unindent();");
+	outParsedVariableContents.push_back("\t\t}");
+}
+
+void ComponentImplementationGenerator::FormatImGuiSortedSetField(const std::string& variableName, const std::string& extraData, std::vector<std::string>& outParsedVariableContents, const TFunction<void(const std::string&, const std::string&, const std::string&, std::vector<std::string>&)>& elementFormattingFunction)
+{
+	outParsedVariableContents.push_back(std::vformat("\t\tif ({}.IsEmpty())", std::make_format_args(variableName)));
+	outParsedVariableContents.push_back("\t\t{");
+	outParsedVariableContents.push_back("\t\t\tImGui::Text(\"Set is empty\");");
+	outParsedVariableContents.push_back("\t\t}");
+	outParsedVariableContents.push_back("\t\telse");
+	outParsedVariableContents.push_back("\t\t{");
+	outParsedVariableContents.push_back(std::vformat("\t\t\tImGui::Text(\"Size of set = %d\", {}.Num());", std::make_format_args(variableName)));
+	outParsedVariableContents.push_back("\t\t\tImGui::Indent();");
+	outParsedVariableContents.push_back(std::vformat("\t\t\tauto array_{} = {}.Array();", std::make_format_args(variableName, variableName)));
+	outParsedVariableContents.push_back(std::vformat("\t\t\tarray_{}.Sort();", std::make_format_args(variableName)));
+	outParsedVariableContents.push_back(std::vformat("\t\t\tfor (const auto& element_{} : array_{})", std::make_format_args(variableName, variableName)));
 	outParsedVariableContents.push_back("\t\t\t{");
 	std::string subVariableName = std::vformat("element_{}", std::make_format_args(variableName));
 	std::string prefix = "\t\t";

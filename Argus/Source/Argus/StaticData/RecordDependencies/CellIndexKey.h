@@ -20,6 +20,7 @@ struct FCellIndexKey
 	FCellIndexKey(int32 cellXIndex, int32 cellYIndex) : m_cellXIndex(cellXIndex), m_cellYIndex(cellYIndex) {}
 
 	bool operator==(const FCellIndexKey& other) const { return m_cellXIndex == other.m_cellXIndex && m_cellYIndex == other.m_cellYIndex; }
+	bool operator<(const FCellIndexKey& other) const;
 
 #if !UE_BUILD_SHIPPING
 	void DrawImGuiDebug() const;
