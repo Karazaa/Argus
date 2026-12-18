@@ -33,8 +33,9 @@ public:
 		return cellCoordinates;
 	}
 
+	static const UWorldCellRecord* GetWorldCellRecordForCellIndexKey(UWorld* world, const FCellIndexKey& cellIndexKey);
 	static const UWorldCellRecord* GetWorldCellRecordForIndicies(UWorld* world, int32 worldCellX, int32 worldCellY);
-	static const UWorldCellRecord* GetWorldCellRecordPerEntity(const WorldCellComponent* worldCellComponent, const WorldReferenceComponent* worldReferenceComponent);
+	static const UWorldCellRecord* GetWorldCellRecordForEntity(const WorldCellComponent* worldCellComponent, const WorldReferenceComponent* worldReferenceComponent);
 
 #if WITH_EDITOR
 	static UWorldCellRecord* GetWorldCellRecordForLocation(UWorld* world, const FVector& location);
@@ -88,4 +89,5 @@ public:
 private:
 	static void UpdateWorldCellLocationPerEntity(const WorldCellSystemsArgs& components, const SpatialPartitioningComponent* spatialPartitioningComponent);
 	static void UpdateWorldCellSublevelLoadState();
+	static void LoadSublevelForCell(UWorld* world, const FCellIndexKey& cellIndexKey);
 };

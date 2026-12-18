@@ -6,6 +6,7 @@
 #include "ArgusMacros.h"
 #include "ArgusMath.h"
 #include "ArgusStaticData.h"
+#include "Engine/LevelStreaming.h"
 #include "RecordDefinitions/PersistentWorldTranslationRecord.h"
 #include "RecordDefinitions/WorldCellIndexTranslationRecord.h"
 #include "RecordDefinitions/WorldCellRecord.h"
@@ -32,6 +33,11 @@ void WorldCellSystems::RunSystems(float deltaTime)
 	UpdateWorldCellSublevelLoadState();
 }
 
+const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForCellIndexKey(UWorld* world, const FCellIndexKey& cellIndexKey)
+{
+	return GetWorldCellRecordForIndicies(world, cellIndexKey.m_cellXIndex, cellIndexKey.m_cellYIndex);
+}
+
 const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForIndicies(UWorld* world, int32 worldCellX, int32 worldCellY)
 {
 	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecordForIndicies);
@@ -54,9 +60,9 @@ const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForIndicies(UWorld* 
 	return ArgusStaticData::GetRecord<UWorldCellRecord>(*worldCellRecordId);
 }
 
-const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordPerEntity(const WorldCellComponent* worldCellComponent, const WorldReferenceComponent* worldReferenceComponent)
+const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForEntity(const WorldCellComponent* worldCellComponent, const WorldReferenceComponent* worldReferenceComponent)
 {
-	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecordPerEntity);
+	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecordForEntity);
 
 	ARGUS_RETURN_ON_NULL_POINTER(worldCellComponent, ArgusECSLog);
 	ARGUS_RETURN_ON_NULL_POINTER(worldReferenceComponent, ArgusECSLog);
@@ -108,6 +114,8 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 {
 	ARGUS_TRACE(WorldCellSystems::UpdateWorldCellSublevelLoadState);
 
+	WorldReferenceComponent* worldReferenceComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldReferenceComponent>();
+	ARGUS_RETURN_ON_NULL(worldReferenceComponent, ArgusUnrealObjectsLog);
 	WorldCellManagementComponent* worldCellManagementComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldCellManagementComponent>();
 	ARGUS_RETURN_ON_NULL(worldCellManagementComponent, ArgusUnrealObjectsLog);
 
@@ -118,6 +126,7 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 		if (!worldCellManagementComponent->WasFrustrumEntryLoaded(i))
 		{
 			// TODO JAMES: Actually load sublevel and defer the marking of the level as loaded.
+			// LoadSublevelForCell(worldReferenceComponent->m_worldPointer, worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum[i]);
 		}
 
 		worldCellManagementComponent->MarkFrustrumEntryLoaded(i);
@@ -127,4 +136,10 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 	{
 		// TODO JAMES: Actually unload sublevel
 	}
+}
+
+void WorldCellSystems::LoadSublevelForCell(UWorld* world, const FCellIndexKey& cellIndexKey)
+{
+	const UWorldCellRecord* worldCellRecord = GetWorldCellRecordForCellIndexKey(world, cellIndexKey);
+	ARGUS_RETURN_ON_NULL(worldCellRecord, ArgusECSLog);
 }
