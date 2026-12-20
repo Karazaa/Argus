@@ -2,7 +2,10 @@
 
 #include "UpdateObstaclesRecordsCommandlet.h"
 #include "ArgusECSCommandletInterface.h"
+#include "ArgusEditorDataLookups.h"
+#include "ArgusSettings.h"
 #include "ArgusStaticData.h"
+#include "DataComponentDefinitions/SpatialPartitioningComponentData.h"
 #include "Engine/AssetManager.h"
 #include "Engine/World.h"
 #include "NavigationSystem.h"
@@ -23,9 +26,27 @@ void UUpdateObstaclesRecordsCommandlet::OnStart()
 
 int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 {
-	ArgusStaticData::IterateAllRecordsOfType<UWorldCellRecord>([this](UWorldCellRecord* worldCellRecord)
+	const UArgusSettings* argusSettings = GetDefault<UArgusSettings>();
+	if (!argusSettings)
 	{
-		if (!worldCellRecord || worldCellRecord->m_worldReference.IsNull())
+		return -1;
+	}
+
+	const UArgusEditorDataLookups* argusEditorDataLookup = argusSettings->m_argusEditorDataLookups.LoadSynchronous();
+	if (!argusEditorDataLookup)
+	{
+		return -1;
+	}
+
+	const USpatialPartitioningComponentData* spatialParitioningComponentData = argusEditorDataLookup->m_spatialPartitioningComponentData.LoadSynchronous();
+	if (!spatialParitioningComponentData)
+	{
+		return -1;
+	}
+
+	ArgusStaticData::IterateAllRecordsOfType<UWorldCellRecord>([this, spatialParitioningComponentData](UWorldCellRecord* worldCellRecord)
+	{
+		if (!worldCellRecord || worldCellRecord->m_sublevelReference.IsNull())
 		{
 			return;
 		}
@@ -37,7 +58,7 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 		}
 		obstaclesRecord->m_obstaclesContainer.m_obstacleArrays.Reset();
 
-		const FString packageName = worldCellRecord->m_worldReference.GetLongPackageName();
+		const FString packageName = worldCellRecord->m_sublevelReference.GetLongPackageName();
 		if (UWorld* loadedWorld = LoadWorld(packageName))
 		{
 			UE_LOG(LogTemp, Display, TEXT("===> Successfully loaded world: %s"), *loadedWorld->GetName());
@@ -45,7 +66,7 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 			if (UNavigationSystemV1* unrealNavigationSystem = UNavigationSystemV1::GetCurrent(loadedWorld))
 			{
 				unrealNavigationSystem->InitializeForWorld(*loadedWorld, FNavigationSystemRunMode::EditorMode);
-				SpatialPartitioningSystems::GatherAvoidanceObstacles(loadedWorld, FVector::ZeroVector, 4000.0f, obstaclesRecord->m_obstaclesContainer);
+				SpatialPartitioningSystems::GatherAvoidanceObstacles(loadedWorld, FVector::ZeroVector, spatialParitioningComponentData->m_worldCellExtent, obstaclesRecord->m_obstaclesContainer);
 			}
 		}
 		else

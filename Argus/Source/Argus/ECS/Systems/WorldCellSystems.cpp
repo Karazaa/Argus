@@ -46,8 +46,9 @@ const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForIndicies(UWorld* 
 
 	const UPersistentWorldTranslationRecord* persistentWorldTranslationRecord = ArgusStaticData::GetRecord<UPersistentWorldTranslationRecord>(ArgusECSConstants::k_persistentWorldTranslationRecordId);
 	ARGUS_RETURN_ON_NULL_POINTER(persistentWorldTranslationRecord, ArgusECSLog);
-
-	const uint32* worldCellIndexTranslationRecordId = persistentWorldTranslationRecord->m_persistentWorldToRecordId.Find(TSoftObjectPtr<UWorld>(world));
+	
+	FSoftObjectPath softObjectPath = FSoftObjectPath(UWorld::StripPIEPrefixFromPackageName(world->GetPathName(), FString(TEXT("UEDPIE_0_"))));
+	const uint32* worldCellIndexTranslationRecordId = persistentWorldTranslationRecord->m_persistentWorldToRecordId.Find(TSoftObjectPtr<UWorld>(softObjectPath));
 	ARGUS_RETURN_ON_NULL_POINTER(worldCellIndexTranslationRecordId, ArgusECSLog);
 
 	const UWorldCellIndexTranslationRecord* worldCellIndexTranslationRecord = ArgusStaticData::GetRecord<UWorldCellIndexTranslationRecord>(*worldCellIndexTranslationRecordId);
@@ -55,7 +56,10 @@ const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForIndicies(UWorld* 
 
 	const FCellIndexKey cellIndexKey = FCellIndexKey(worldCellX, worldCellY);
 	const uint32* worldCellRecordId = worldCellIndexTranslationRecord->m_cellIndexRecordMapping.Find(cellIndexKey);
-	ARGUS_RETURN_ON_NULL_POINTER(worldCellRecordId, ArgusECSLog);
+	if (!worldCellRecordId)
+	{
+		return nullptr;
+	}
 
 	return ArgusStaticData::GetRecord<UWorldCellRecord>(*worldCellRecordId);
 }
@@ -126,7 +130,7 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 		if (!worldCellManagementComponent->WasFrustrumEntryLoaded(i))
 		{
 			// TODO JAMES: Actually load sublevel and defer the marking of the level as loaded.
-			// LoadSublevelForCell(worldReferenceComponent->m_worldPointer, worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum[i]);
+			LoadSublevelForCell(worldReferenceComponent->m_worldPointer, worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum[i]);
 		}
 
 		worldCellManagementComponent->MarkFrustrumEntryLoaded(i);
@@ -141,5 +145,8 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 void WorldCellSystems::LoadSublevelForCell(UWorld* world, const FCellIndexKey& cellIndexKey)
 {
 	const UWorldCellRecord* worldCellRecord = GetWorldCellRecordForCellIndexKey(world, cellIndexKey);
-	ARGUS_RETURN_ON_NULL(worldCellRecord, ArgusECSLog);
+	if (!worldCellRecord)
+	{
+		return;
+	}
 }

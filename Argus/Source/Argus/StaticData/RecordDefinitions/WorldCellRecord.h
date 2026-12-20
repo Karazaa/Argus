@@ -19,6 +19,9 @@ public:
 	TSoftObjectPtr<UWorld> m_worldReference = nullptr;
 
 	UPROPERTY(EditAnywhere)
+	TSoftObjectPtr<UWorld> m_sublevelReference = nullptr;
+
+	UPROPERTY(EditAnywhere)
 	FUObstaclesRecordReference m_obstaclesRecord;
 
 	UPROPERTY(EditAnywhere)
