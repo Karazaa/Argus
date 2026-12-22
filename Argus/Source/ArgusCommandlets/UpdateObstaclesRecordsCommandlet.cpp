@@ -12,6 +12,7 @@
 #include "RecordDefinitions/WorldCellRecord.h"
 #include "RecordDefinitions/ObstaclesRecord.h"
 #include "Systems/SpatialPartitioningSystems.h"
+#include "Systems/WorldCellSystems.h"
 
 void UUpdateObstaclesRecordsCommandlet::OnStart()
 {
@@ -66,7 +67,8 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 			if (UNavigationSystemV1* unrealNavigationSystem = UNavigationSystemV1::GetCurrent(loadedWorld))
 			{
 				unrealNavigationSystem->InitializeForWorld(*loadedWorld, FNavigationSystemRunMode::EditorMode);
-				SpatialPartitioningSystems::GatherAvoidanceObstacles(loadedWorld, FVector::ZeroVector, spatialParitioningComponentData->m_worldCellExtent, obstaclesRecord->m_obstaclesContainer);
+				SpatialPartitioningSystems::GatherAvoidanceObstacles(loadedWorld, WorldCellSystems::GetWorldCellCenter(worldCellRecord, spatialParitioningComponentData->m_worldCellExtent), 
+																	 spatialParitioningComponentData->m_worldCellExtent, obstaclesRecord->m_obstaclesContainer);
 			}
 		}
 		else

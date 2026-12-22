@@ -36,6 +36,7 @@ public:
 	static const UWorldCellRecord* GetWorldCellRecordForCellIndexKey(UWorld* world, const FCellIndexKey& cellIndexKey);
 	static const UWorldCellRecord* GetWorldCellRecordForIndicies(UWorld* world, int32 worldCellX, int32 worldCellY);
 	static const UWorldCellRecord* GetWorldCellRecordForEntity(const WorldCellComponent* worldCellComponent, const WorldReferenceComponent* worldReferenceComponent);
+	ARGUS_API static FVector GetWorldCellCenter(const UWorldCellRecord* worldCellRecord, float worldCellExtent);
 
 #if WITH_EDITOR
 	static UWorldCellRecord* GetWorldCellRecordForLocation(UWorld* world, const FVector& location);
