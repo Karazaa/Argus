@@ -7,12 +7,14 @@
 #include "ArgusIterators.h"
 #include "ArgusLogging.h"
 #include "ArgusMath.h"
+#include "ArgusStaticData.h"
 #include "ComponentDependencies/ObstaclePoint.h"
 #include "NavigationData.h"
 #include "NavigationSystem.h"
 #include "NavMesh/RecastHelpers.h"
 #include "NavMesh/RecastNavMesh.h"
 #include "NavMesh/RecastQueryFilter.h"
+#include "RecordDefinitions/WorldCellRecord.h"
 #include "Systems/AvoidanceSystems.h"
 
 #if !UE_BUILD_SHIPPING
@@ -53,6 +55,12 @@ void SpatialPartitioningSystems::GatherAvoidanceObstacles(UWorld* worldPointer, 
 	ARGUS_RETURN_ON_NULL(unrealNavigationSystem, ArgusECSLog);
 
 	const ARecastNavMesh* navMesh = Cast<ARecastNavMesh>(unrealNavigationSystem->GetDefaultNavDataInstance());
+
+	// TODO JAMES: Returning without erroring for now. This prevents commandlet failures while sublevels are getting stood up.
+	if (!navMesh)
+	{
+		return;
+	}
 	ARGUS_RETURN_ON_NULL(navMesh, ArgusECSLog);
 
 	FNavLocation originLocation;
@@ -82,10 +90,14 @@ void SpatialPartitioningSystems::InitializeAvoidanceObstacles(SpatialPartitionin
 		spatialPartitioningComponent->m_calcObstaclesContainer.m_obstacleArrays.Reset();
 		GatherAvoidanceObstacles(worldPointer, FVector(0.0f, 0.0f, 0.0f), spatialPartitioningComponent->m_worldCellExtent, spatialPartitioningComponent->m_calcObstaclesContainer);
 	}
-	spatialPartitioningComponent->m_obstaclePointKDTree.InsertObstaclesIntoKDTree(spatialPartitioningComponent->GetObstalcesContainer());
+
+	const UWorldCellRecord* worldCellRecord = ArgusStaticData::GetRecord<UWorldCellRecord>(spatialPartitioningComponent->m_initialWorldCell.GetId());
+	ARGUS_RETURN_ON_NULL(worldCellRecord, ArgusECSLog);
+
+	spatialPartitioningComponent->m_obstaclePointKDTree.InsertObstaclesIntoKDTree(spatialPartitioningComponent->GetObstalcesContainer(worldCellRecord->m_obstaclesRecord.GetId()));
 
 #if !UE_BUILD_SHIPPING
-	DrawDebugObstacles(worldPointer, spatialPartitioningComponent->GetObstalcesContainer());
+	DrawDebugObstacles(worldPointer, spatialPartitioningComponent->GetObstalcesContainer(worldCellRecord->m_obstaclesRecord.GetId()));
 #endif //!UE_BUILD_SHIPPING
 
 	ArgusIterators::IterateEntities([spatialPartitioningComponent](ArgusEntity entity)

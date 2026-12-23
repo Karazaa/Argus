@@ -8,6 +8,8 @@
 
 struct ObstacleIndicies
 {
+	// TODO JAMES: Populate with actual obstacle record id.
+	uint32 m_obstacleRecordId = 1u;
 	int32 m_obstacleIndex = -1;
 	int32 m_obstaclePointIndex = -1;
 };

@@ -29,7 +29,7 @@ struct SpatialPartitioningComponent
 	float m_flyingPlaneHeight = 300.0f;
 	float m_elevatedObstaclePointHeightThreshold = 10.0f;
 
-	const FObstaclesContainer& GetObstalcesContainer() const;
+	const FObstaclesContainer& GetObstalcesContainer(uint32 obstacleRecordId) const;
 	const FObstaclePoint& GetObstaclePointFromIndicies(const ObstacleIndicies& indicies) const;
 	const FObstaclePoint& GetNextObstaclePointFromIndicies(const ObstacleIndicies& indicies) const;
 	bool IsPointElevated(const ObstacleIndicies& indicies) const;

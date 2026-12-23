@@ -33,45 +33,97 @@ void WorldCellSystems::RunSystems(float deltaTime)
 	UpdateWorldCellSublevelLoadState();
 }
 
-const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForCellIndexKey(UWorld* world, const FCellIndexKey& cellIndexKey)
+uint32 WorldCellSystems::GetWorldCellRecordId(UWorld* world, const FCellIndexKey& cellIndexKey)
 {
-	return GetWorldCellRecordForIndicies(world, cellIndexKey.m_cellXIndex, cellIndexKey.m_cellYIndex);
-}
+	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecordId);
 
-const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForIndicies(UWorld* world, int32 worldCellX, int32 worldCellY)
-{
-	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecordForIndicies);
-
-	ARGUS_RETURN_ON_NULL_POINTER(world, ArgusECSLog);
+	ARGUS_RETURN_ON_NULL_VALUE(world, ArgusECSLog, 0u);
 
 	const UPersistentWorldTranslationRecord* persistentWorldTranslationRecord = ArgusStaticData::GetRecord<UPersistentWorldTranslationRecord>(ArgusECSConstants::k_persistentWorldTranslationRecordId);
-	ARGUS_RETURN_ON_NULL_POINTER(persistentWorldTranslationRecord, ArgusECSLog);
-	
+	ARGUS_RETURN_ON_NULL_VALUE(persistentWorldTranslationRecord, ArgusECSLog, 0u);
+
 	FSoftObjectPath softObjectPath = FSoftObjectPath(UWorld::StripPIEPrefixFromPackageName(world->GetPathName(), FString(TEXT("UEDPIE_0_"))));
 	const uint32* worldCellIndexTranslationRecordId = persistentWorldTranslationRecord->m_persistentWorldToRecordId.Find(TSoftObjectPtr<UWorld>(softObjectPath));
-	ARGUS_RETURN_ON_NULL_POINTER(worldCellIndexTranslationRecordId, ArgusECSLog);
+	ARGUS_RETURN_ON_NULL_VALUE(worldCellIndexTranslationRecordId, ArgusECSLog, 0u);
 
 	const UWorldCellIndexTranslationRecord* worldCellIndexTranslationRecord = ArgusStaticData::GetRecord<UWorldCellIndexTranslationRecord>(*worldCellIndexTranslationRecordId);
-	ARGUS_RETURN_ON_NULL_POINTER(worldCellIndexTranslationRecord, ArgusECSLog);
+	ARGUS_RETURN_ON_NULL_VALUE(worldCellIndexTranslationRecord, ArgusECSLog, 0u);
 
-	const FCellIndexKey cellIndexKey = FCellIndexKey(worldCellX, worldCellY);
 	const uint32* worldCellRecordId = worldCellIndexTranslationRecord->m_cellIndexRecordMapping.Find(cellIndexKey);
 	if (!worldCellRecordId)
+	{
+		return 0u;
+	}
+
+	return *worldCellRecordId;
+}
+
+uint32 WorldCellSystems::GetWorldCellRecordId(UWorld* world, int32 worldCellX, int32 worldCellY)
+{
+	const FCellIndexKey cellIndexKey = FCellIndexKey(worldCellX, worldCellY);
+	return GetWorldCellRecordId(world, cellIndexKey);
+}
+
+void WorldCellSystems::AsyncPreloadWorldCellRecord(UWorld* world, const FCellIndexKey& cellIndexKey)
+{
+	ARGUS_TRACE(WorldCellSystems::AsyncPreloadWorldCellRecord);
+
+	const uint32 worldCellRecordId = GetWorldCellRecordId(world, cellIndexKey);
+	if (worldCellRecordId == 0u)
+	{
+		return;
+	}
+
+	ArgusStaticData::AsyncPreLoadRecord<UWorldCellRecord>(worldCellRecordId);
+}
+
+void WorldCellSystems::AsyncPreloadWorldCellRecord(UWorld* world, int32 worldCellX, int32 worldCellY)
+{
+	ARGUS_TRACE(WorldCellSystems::AsyncPreloadWorldCellRecord);
+
+	const uint32 worldCellRecordId = GetWorldCellRecordId(world, worldCellX, worldCellY);
+	if (worldCellRecordId == 0u)
+	{
+		return;
+	}
+
+	ArgusStaticData::AsyncPreLoadRecord<UWorldCellRecord>(worldCellRecordId);
+}
+
+const UWorldCellRecord* WorldCellSystems::GetWorldCellRecord(UWorld* world, const FCellIndexKey& cellIndexKey)
+{
+	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecord);
+
+	const uint32 worldCellRecordId = GetWorldCellRecordId(world, cellIndexKey);
+	if (worldCellRecordId == 0u)
 	{
 		return nullptr;
 	}
 
-	return ArgusStaticData::GetRecord<UWorldCellRecord>(*worldCellRecordId);
+	return ArgusStaticData::GetRecord<UWorldCellRecord>(worldCellRecordId);
 }
 
-const UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForEntity(const WorldCellComponent* worldCellComponent, const WorldReferenceComponent* worldReferenceComponent)
+const UWorldCellRecord* WorldCellSystems::GetWorldCellRecord(UWorld* world, int32 worldCellX, int32 worldCellY)
 {
-	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecordForEntity);
+	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecord);
+
+	const uint32 worldCellRecordId = GetWorldCellRecordId(world, worldCellX, worldCellY);
+	if (worldCellRecordId == 0u)
+	{
+		return nullptr;
+	}
+
+	return ArgusStaticData::GetRecord<UWorldCellRecord>(worldCellRecordId);
+}
+
+const UWorldCellRecord* WorldCellSystems::GetWorldCellRecord(const WorldCellComponent* worldCellComponent, const WorldReferenceComponent* worldReferenceComponent)
+{
+	ARGUS_TRACE(WorldCellSystems::GetWorldCellRecord);
 
 	ARGUS_RETURN_ON_NULL_POINTER(worldCellComponent, ArgusECSLog);
 	ARGUS_RETURN_ON_NULL_POINTER(worldReferenceComponent, ArgusECSLog);
 
-	const UWorldCellRecord* worldCellRecord = GetWorldCellRecordForIndicies(worldReferenceComponent->m_worldPointer, worldCellComponent->m_cellXCoordinate, worldCellComponent->m_cellYCoordinate);
+	const UWorldCellRecord* worldCellRecord = GetWorldCellRecord(worldReferenceComponent->m_worldPointer, worldCellComponent->m_cellXCoordinate, worldCellComponent->m_cellYCoordinate);
 	ARGUS_RETURN_ON_NULL_POINTER(worldCellRecord, ArgusECSLog);
 
 	return worldCellRecord;
@@ -85,7 +137,7 @@ FVector WorldCellSystems::GetWorldCellCenter(const UWorldCellRecord* worldCellRe
 }
 
 #if WITH_EDITOR
-UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForLocation(UWorld* world, const FVector& location)
+UWorldCellRecord* WorldCellSystems::GetWorldCellRecord(UWorld* world, const FVector& location)
 {
 	const UArgusSettings* argusSettings = GetDefault<UArgusSettings>();
 	ARGUS_RETURN_ON_NULL_POINTER(argusSettings, ArgusECSLog);
@@ -102,7 +154,7 @@ UWorldCellRecord* WorldCellSystems::GetWorldCellRecordForLocation(UWorld* world,
 	const int32 cellXCoordinate = cellX < 0.0f ? FMath::CeilToInt32(cellX) : FMath::FloorToInt32(cellX);
 	const int32 cellYCoordinate = cellY < 0.0f ? FMath::CeilToInt32(cellY) : FMath::FloorToInt32(cellY);
 	
-	return const_cast<UWorldCellRecord*>(GetWorldCellRecordForIndicies(world, cellXCoordinate, cellYCoordinate));
+	return const_cast<UWorldCellRecord*>(GetWorldCellRecord(world, cellXCoordinate, cellYCoordinate));
 }
 #endif // WITH_EDITOR
 
@@ -151,7 +203,7 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 
 void WorldCellSystems::LoadSublevelForCell(UWorld* world, const FCellIndexKey& cellIndexKey)
 {
-	const UWorldCellRecord* worldCellRecord = GetWorldCellRecordForCellIndexKey(world, cellIndexKey);
+	const UWorldCellRecord* worldCellRecord = GetWorldCellRecord(world, cellIndexKey);
 	if (!worldCellRecord)
 	{
 		return;

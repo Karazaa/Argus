@@ -12,17 +12,14 @@ namespace
 	FObstaclePoint k_invalidObstaclePoint;
 }
 
-const FObstaclesContainer& SpatialPartitioningComponent::GetObstalcesContainer() const
+const FObstaclesContainer& SpatialPartitioningComponent::GetObstalcesContainer(uint32 obstacleRecordId) const
 {
 	if (ArgusCVars::CVarCalcObstaclesOnStartup.GetValueOnAnyThread())
 	{
 		return m_calcObstaclesContainer;
 	}
-
-	const UWorldCellRecord* worldCellRecord = ArgusStaticData::GetRecord<UWorldCellRecord>(m_initialWorldCell.GetId());
-	ARGUS_RETURN_ON_NULL_VALUE(worldCellRecord, ArgusECSLog, k_invalidObstaclesContainer);
 	
-	const UObstaclesRecord* obstaclesRecord = ArgusStaticData::GetRecord<UObstaclesRecord>(worldCellRecord->m_obstaclesRecord.GetId());
+	const UObstaclesRecord* obstaclesRecord = ArgusStaticData::GetRecord<UObstaclesRecord>(obstacleRecordId);
 	ARGUS_RETURN_ON_NULL_VALUE(obstaclesRecord, ArgusECSLog, k_invalidObstaclesContainer);
 
 	return obstaclesRecord->m_obstaclesContainer;
@@ -30,20 +27,20 @@ const FObstaclesContainer& SpatialPartitioningComponent::GetObstalcesContainer()
 
 const FObstaclePoint& SpatialPartitioningComponent::GetObstaclePointFromIndicies(const ObstacleIndicies& indicies) const
 {
-	return GetObstalcesContainer().m_obstacleArrays[indicies.m_obstacleIndex].m_obstaclePoints[indicies.m_obstaclePointIndex];
+	return GetObstalcesContainer(indicies.m_obstacleRecordId).m_obstacleArrays[indicies.m_obstacleIndex].m_obstaclePoints[indicies.m_obstaclePointIndex];
 }
 
 const FObstaclePoint& SpatialPartitioningComponent::GetNextObstaclePointFromIndicies(const ObstacleIndicies& indicies) const
 {
-	return GetObstalcesContainer().m_obstacleArrays[indicies.m_obstacleIndex].GetNext(indicies.m_obstaclePointIndex);
+	return GetObstalcesContainer(indicies.m_obstacleRecordId).m_obstacleArrays[indicies.m_obstacleIndex].GetNext(indicies.m_obstaclePointIndex);
 }
 
 bool SpatialPartitioningComponent::IsPointElevated(const ObstacleIndicies& indicies) const
 {
-	return GetObstalcesContainer().m_obstacleArrays[indicies.m_obstacleIndex].IsPointElevated(indicies.m_obstaclePointIndex);
+	return GetObstalcesContainer(indicies.m_obstacleRecordId).m_obstacleArrays[indicies.m_obstacleIndex].IsPointElevated(indicies.m_obstaclePointIndex);
 }
 
 bool SpatialPartitioningComponent::IsNextPointElevated(const ObstacleIndicies& indicies) const
 {
-	return GetObstalcesContainer().m_obstacleArrays[indicies.m_obstacleIndex].IsNextPointElevated(indicies.m_obstaclePointIndex);
+	return GetObstalcesContainer(indicies.m_obstacleRecordId).m_obstacleArrays[indicies.m_obstacleIndex].IsNextPointElevated(indicies.m_obstaclePointIndex);
 }

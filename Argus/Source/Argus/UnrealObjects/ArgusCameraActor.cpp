@@ -114,6 +114,13 @@ void AArgusCameraActor::UpdateCamera(const UpdateCameraPanningParameters& camera
 #endif // !UE_BUILD_SHIPPING
 
 	WorldCellSystems::GetWorldCellIndicesForPolygonAABB(groundIntersectionPolygon, worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum);
+	for (int32 i = 0; i < worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum.Num(); ++i)
+	{
+		if (!worldCellManagementComponent->m_loadedCellSublevels.Contains(worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum[i]))
+		{
+			WorldCellSystems::AsyncPreloadWorldCellRecord(GetWorld(), worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum[i]);
+		}
+	}
 
 	UpdateEntitiesInViewFrustrum(playerTeam, groundIntersectionPolygon, flyingIntersectionPolygon);
 	AsyncTraceToGround();

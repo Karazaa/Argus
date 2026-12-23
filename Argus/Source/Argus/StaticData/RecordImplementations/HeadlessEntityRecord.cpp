@@ -42,14 +42,14 @@ bool UHeadlessEntityRecord::UpdateRecord(UWorld* world, const FVector& initialLo
 {
 	ARGUS_RETURN_ON_NULL_BOOL(world, ArgusStaticDataLog);
 
-	UWorldCellRecord* newWorldCellRecord = WorldCellSystems::GetWorldCellRecordForLocation(world, initialLocation);
+	UWorldCellRecord* newWorldCellRecord = WorldCellSystems::GetWorldCellRecord(world, initialLocation);
 	ARGUS_RETURN_ON_NULL_BOOL(newWorldCellRecord, ArgusStaticDataLog);
 	UWorldCellRecord* existingWorldCell = nullptr;
 	bool needsAddWorldCell = true;
 
 	if (m_entityTemplate)
 	{
-		existingWorldCell = WorldCellSystems::GetWorldCellRecordForLocation(world, m_initialLocation);
+		existingWorldCell = WorldCellSystems::GetWorldCellRecord(world, m_initialLocation);
 		ARGUS_RETURN_ON_NULL_BOOL(existingWorldCell, ArgusStaticDataLog);
 		needsAddWorldCell = newWorldCellRecord != existingWorldCell;
 	}
@@ -89,7 +89,7 @@ bool UHeadlessEntityRecord::UpdateRecord(UWorld* world, const FVector& initialLo
 
 bool UHeadlessEntityRecord::UnregisterSelfFromWorldCell(UWorld* world) const
 {
-	UWorldCellRecord* existingWorldCell = WorldCellSystems::GetWorldCellRecordForLocation(world, m_initialLocation);
+	UWorldCellRecord* existingWorldCell = WorldCellSystems::GetWorldCellRecord(world, m_initialLocation);
 	ARGUS_RETURN_ON_NULL_BOOL(existingWorldCell, ArgusStaticDataLog);
 
 	const int32 numRemoved = existingWorldCell->m_headlessEntities.RemoveAll([id = m_id](const FUHeadlessEntityRecordReference& entry)
