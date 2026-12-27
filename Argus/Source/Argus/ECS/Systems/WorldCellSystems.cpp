@@ -6,7 +6,7 @@
 #include "ArgusMacros.h"
 #include "ArgusMath.h"
 #include "ArgusStaticData.h"
-#include "Engine/LevelStreaming.h"
+#include "Engine/LevelStreamingDynamic.h"
 #include "RecordDefinitions/PersistentWorldTranslationRecord.h"
 #include "RecordDefinitions/WorldCellIndexTranslationRecord.h"
 #include "RecordDefinitions/WorldCellRecord.h"
@@ -178,9 +178,9 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 	ARGUS_TRACE(WorldCellSystems::UpdateWorldCellSublevelLoadState);
 
 	WorldReferenceComponent* worldReferenceComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldReferenceComponent>();
-	ARGUS_RETURN_ON_NULL(worldReferenceComponent, ArgusUnrealObjectsLog);
+	ARGUS_RETURN_ON_NULL(worldReferenceComponent, ArgusECSLog);
 	WorldCellManagementComponent* worldCellManagementComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldCellManagementComponent>();
-	ARGUS_RETURN_ON_NULL(worldCellManagementComponent, ArgusUnrealObjectsLog);
+	ARGUS_RETURN_ON_NULL(worldCellManagementComponent, ArgusECSLog);
 
 	worldCellManagementComponent->CacheLastFramesLoadedCellSublevels();
 
@@ -188,7 +188,6 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 	{
 		if (!worldCellManagementComponent->WasFrustrumEntryLoaded(i))
 		{
-			// TODO JAMES: Actually load sublevel and defer the marking of the level as loaded.
 			LoadSublevelForCell(worldReferenceComponent->m_worldPointer, worldCellManagementComponent->m_cellsOverlappedByCameraFrustrum[i]);
 		}
 
@@ -197,15 +196,66 @@ void WorldCellSystems::UpdateWorldCellSublevelLoadState()
 
 	for (const FCellIndexKey& cellSublevelToUnload : worldCellManagementComponent->m_tempLoadedCellSublevelCache)
 	{
-		// TODO JAMES: Actually unload sublevel
+		UnloadSublevelForCell(cellSublevelToUnload);
 	}
 }
 
 void WorldCellSystems::LoadSublevelForCell(UWorld* world, const FCellIndexKey& cellIndexKey)
 {
+	if (cellIndexKey.m_cellXIndex == 0 && cellIndexKey.m_cellYIndex == 0)
+	{
+		return;
+	}
+
 	const UWorldCellRecord* worldCellRecord = GetWorldCellRecord(world, cellIndexKey);
 	if (!worldCellRecord)
 	{
 		return;
 	}
+
+	// Trigger async load
+	bool bSuccess = false;
+
+	ULevelStreamingDynamic::FLoadLevelInstanceParams params(world, worldCellRecord->m_sublevelReference.GetLongPackageName(), FTransform());
+	params.bLoadAsTempPackage = true;
+	params.bInitiallyVisible = true;
+
+	ULevelStreamingDynamic* levelStreaming = ULevelStreamingDynamic::LoadLevelInstance(params, bSuccess);
+
+	ARGUS_RETURN_ON_NULL(levelStreaming, ArgusECSLog);
+
+	if (bSuccess)
+	{
+		levelStreaming->SetShouldBeLoaded(true);
+		levelStreaming->SetShouldBeVisible(true);
+
+		WorldCellManagementComponent* worldCellManagementComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldCellManagementComponent>();
+		ARGUS_RETURN_ON_NULL(worldCellManagementComponent, ArgusECSLog);
+
+		worldCellManagementComponent->m_levelStreamingInstances.Add(cellIndexKey, levelStreaming);
+	}
+}
+
+void WorldCellSystems::UnloadSublevelForCell(const FCellIndexKey& cellIndexKey)
+{
+	if (cellIndexKey.m_cellXIndex == 0 && cellIndexKey.m_cellYIndex == 0)
+	{
+		return;
+	}
+
+	WorldCellManagementComponent* worldCellManagementComponent = ArgusEntity::GetSingletonEntity().GetComponent<WorldCellManagementComponent>();
+	ARGUS_RETURN_ON_NULL(worldCellManagementComponent, ArgusECSLog);
+
+	void** retrievedLevelInstance = worldCellManagementComponent->m_levelStreamingInstances.Find(cellIndexKey);
+	if (!retrievedLevelInstance)
+	{
+		return;
+	}
+
+	ARGUS_RETURN_ON_NULL(*retrievedLevelInstance, ArgusECSLog);
+
+	ULevelStreamingDynamic* levelStreaming = static_cast<ULevelStreamingDynamic*>(*retrievedLevelInstance);
+	levelStreaming->SetIsRequestingUnloadAndRemoval(true);
+
+	worldCellManagementComponent->m_levelStreamingInstances.Remove(cellIndexKey);
 }

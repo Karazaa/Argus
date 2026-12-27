@@ -96,5 +96,7 @@ public:
 private:
 	static void UpdateWorldCellLocationPerEntity(const WorldCellSystemsArgs& components, const SpatialPartitioningComponent* spatialPartitioningComponent);
 	static void UpdateWorldCellSublevelLoadState();
+
 	static void LoadSublevelForCell(UWorld* world, const FCellIndexKey& cellIndexKey);
+	static void UnloadSublevelForCell(const FCellIndexKey& cellIndexKey);
 };

@@ -4,6 +4,7 @@
 
 #include "ArgusContainerAllocator.h"
 #include "ArgusMacros.h"
+#include "ArgusMap.h"
 #include "ArgusSet.h"
 #include "ArgusSetAllocator.h"
 #include "RecordDependencies/CellIndexKey.h"
@@ -20,6 +21,9 @@ struct WorldCellManagementComponent
 
 	ARGUS_COMP_NO_DATA ARGUS_COMP_TRANSIENT
 	ArgusSet<FCellIndexKey, ArgusSetAllocator<36u>> m_tempLoadedCellSublevelCache;
+
+	ARGUS_COMP_NO_DATA ARGUS_COMP_TRANSIENT
+	ArgusMap<FCellIndexKey, void*> m_levelStreamingInstances;
 
 	bool WasFrustrumEntryLoaded(int32 overlappedByCameraFrustrumIndex) const
 	{

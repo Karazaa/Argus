@@ -17,6 +17,7 @@ void WorldCellManagementComponent::Reset()
 	m_cellsOverlappedByCameraFrustrum.Reset();
 	m_loadedCellSublevels.Reset();
 	m_tempLoadedCellSublevelCache.Reset();
+	m_levelStreamingInstances.Empty();
 }
 
 void WorldCellManagementComponent::Serialize(FArchive& archive)
@@ -90,6 +91,9 @@ void WorldCellManagementComponent::DrawComponentDebug() const
 			}
 			ImGui::Unindent();
 		}
+		ImGui::TableNextColumn();
+		ImGui::Text("m_levelStreamingInstances");
+		ImGui::TableNextColumn();
 		ImGui::EndTable();
 	}
 #endif //!UE_BUILD_SHIPPING
