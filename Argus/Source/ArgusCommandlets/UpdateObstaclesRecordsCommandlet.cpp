@@ -66,9 +66,12 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 
 			if (UNavigationSystemV1* unrealNavigationSystem = UNavigationSystemV1::GetCurrent(loadedWorld))
 			{
+				UE_LOG(LogTemp, Display, TEXT("=====> Retrieved navigation system"));
+
 				unrealNavigationSystem->InitializeForWorld(*loadedWorld, FNavigationSystemRunMode::EditorMode);
-				SpatialPartitioningSystems::GatherAvoidanceObstacles(loadedWorld, WorldCellSystems::GetWorldCellCenter(worldCellRecord, spatialParitioningComponentData->m_worldCellExtent), 
-																	 spatialParitioningComponentData->m_worldCellExtent, obstaclesRecord->m_obstaclesContainer);
+				const FVector queryLocation = WorldCellSystems::GetWorldCellCenter(worldCellRecord, spatialParitioningComponentData->m_worldCellExtent);
+				// const FVector queryLocation = FVector::ZeroVector;
+				SpatialPartitioningSystems::GatherAvoidanceObstacles(loadedWorld, queryLocation, spatialParitioningComponentData->m_worldCellExtent, obstaclesRecord->m_obstaclesContainer);
 			}
 		}
 		else

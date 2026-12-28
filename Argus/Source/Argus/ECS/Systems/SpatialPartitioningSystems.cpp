@@ -59,6 +59,7 @@ void SpatialPartitioningSystems::GatherAvoidanceObstacles(UWorld* worldPointer, 
 	// TODO JAMES: Returning without erroring for now. This prevents commandlet failures while sublevels are getting stood up.
 	if (!navMesh)
 	{
+		UE_LOG(ArgusECSLog, Display, TEXT("=====> No recast nav mesh available."));
 		return;
 	}
 	ARGUS_RETURN_ON_NULL(navMesh, ArgusECSLog);
@@ -66,6 +67,7 @@ void SpatialPartitioningSystems::GatherAvoidanceObstacles(UWorld* worldPointer, 
 	FNavLocation originLocation;
 	if (!unrealNavigationSystem->ProjectPointToNavigation(queryOrigin, originLocation))
 	{
+		UE_LOG(ArgusECSLog, Display, TEXT("=====> Could not project to navigation. %f, %f."), queryOrigin.X, queryOrigin.Y);
 		return;
 	}
 
