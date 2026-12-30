@@ -47,7 +47,9 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 	}
 
 	UWorld* persistentWorld = nullptr;
-	ArgusStaticData::IterateAllRecordsOfType<UWorldCellRecord>([this, spatialParitioningComponentData, &persistentWorld](UWorldCellRecord* worldCellRecord)
+	UNavigationSystemV1* unrealNavigationSystem = nullptr;
+	ArgusStaticData::IterateAllRecordsOfType<UWorldCellRecord>([this, spatialParitioningComponentData, &unrealNavigationSystem, &persistentWorld]
+	(UWorldCellRecord* worldCellRecord)
 	{
 		if (!worldCellRecord || worldCellRecord->m_sublevelReference.IsNull())
 		{
@@ -69,11 +71,13 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 			{
 				UE_LOG(LogTemp, Display, TEXT("===> Successfully loaded world: %s"), *persistentWorld->GetName());
 
-				if (UNavigationSystemV1* unrealNavigationSystem = UNavigationSystemV1::GetCurrent(persistentWorld))
+				unrealNavigationSystem = UNavigationSystemV1::GetCurrent(persistentWorld);
+				if (unrealNavigationSystem)
 				{
 					UE_LOG(LogTemp, Display, TEXT("=====> Retrieved navigation system"));
 
 					unrealNavigationSystem->InitializeForWorld(*persistentWorld, FNavigationSystemRunMode::EditorMode);
+					persistentWorld->Tick(ELevelTick::LEVELTICK_All, 0.02f);
 				}
 			}
 			else
@@ -98,7 +102,13 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 				levelStreaming->SetShouldBeLoaded(true);
 				levelStreaming->SetShouldBeVisible(true);
 				persistentWorld->FlushLevelStreaming();
+				if (levelStreaming->IsLevelLoaded() && levelStreaming->IsLevelVisible())
+				{
+					UE_LOG(LogTemp, Display, TEXT("=====> Successfully added sublevel to world: %s"), *params.LongPackageName);
+				}
 			}
+
+			persistentWorld->Tick(ELevelTick::LEVELTICK_All, 0.02f);
 		}
 
 		const FVector queryLocation = WorldCellSystems::GetWorldCellCenter(worldCellRecord, spatialParitioningComponentData->m_worldCellExtent);
