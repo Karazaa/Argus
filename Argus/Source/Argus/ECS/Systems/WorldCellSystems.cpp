@@ -133,7 +133,9 @@ FVector WorldCellSystems::GetWorldCellCenter(const UWorldCellRecord* worldCellRe
 {
 	ARGUS_RETURN_ON_NULL_VALUE(worldCellRecord, ArgusECSLog, FVector::ZeroVector);
 
-	return FVector(static_cast<float>(worldCellRecord->m_cellYCoordinate) * worldCellExtent, static_cast<float>(worldCellRecord->m_cellXCoordinate) * worldCellExtent, 0.0f);
+	return FVector(static_cast<float>(worldCellRecord->m_cellYCoordinate) * worldCellExtent * 2.0f, 
+				   static_cast<float>(worldCellRecord->m_cellXCoordinate) * worldCellExtent * 2.0f, 
+				   0.0f);
 }
 
 #if WITH_EDITOR
