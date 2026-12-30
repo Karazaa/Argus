@@ -34,4 +34,5 @@ public:
 	int32 m_cellYCoordinate = 0;
 
 	virtual void OnAsyncLoaded() const override;
+	bool IsRootCell() const;
 };

@@ -90,7 +90,7 @@ void SpatialPartitioningSystems::InitializeAvoidanceObstacles(SpatialPartitionin
 	if (ArgusCVars::CVarCalcObstaclesOnStartup.GetValueOnAnyThread())
 	{
 		spatialPartitioningComponent->m_calcObstaclesContainer.m_obstacleArrays.Reset();
-		GatherAvoidanceObstacles(worldPointer, FVector(0.0f, 0.0f, 0.0f), spatialPartitioningComponent->m_worldCellExtent, spatialPartitioningComponent->m_calcObstaclesContainer);
+		GatherAvoidanceObstacles(worldPointer, FVector::ZeroVector, spatialPartitioningComponent->m_worldCellExtent, spatialPartitioningComponent->m_calcObstaclesContainer);
 	}
 
 	const UWorldCellRecord* worldCellRecord = ArgusStaticData::GetRecord<UWorldCellRecord>(spatialPartitioningComponent->m_initialWorldCell.GetId());

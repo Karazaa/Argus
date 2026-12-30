@@ -13,3 +13,8 @@ void UWorldCellRecord::OnAsyncLoaded() const
 		ArgusStaticData::AsyncPreLoadRecord<UHeadlessEntityRecord>(m_headlessEntities[i].GetId());
 	}
 }
+
+bool UWorldCellRecord::IsRootCell() const
+{
+	return m_worldReference.ToSoftObjectPath() == m_sublevelReference.ToSoftObjectPath();
+}

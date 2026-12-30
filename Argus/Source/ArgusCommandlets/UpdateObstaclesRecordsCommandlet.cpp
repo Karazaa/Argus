@@ -7,6 +7,7 @@
 #include "ArgusStaticData.h"
 #include "DataComponentDefinitions/SpatialPartitioningComponentData.h"
 #include "Engine/AssetManager.h"
+#include "Engine/LevelStreamingDynamic.h"
 #include "Engine/World.h"
 #include "NavigationSystem.h"
 #include "RecordDefinitions/WorldCellRecord.h"
@@ -45,7 +46,8 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 		return -1;
 	}
 
-	ArgusStaticData::IterateAllRecordsOfType<UWorldCellRecord>([this, spatialParitioningComponentData](UWorldCellRecord* worldCellRecord)
+	UWorld* persistentWorld = nullptr;
+	ArgusStaticData::IterateAllRecordsOfType<UWorldCellRecord>([this, spatialParitioningComponentData, &persistentWorld](UWorldCellRecord* worldCellRecord)
 	{
 		if (!worldCellRecord || worldCellRecord->m_sublevelReference.IsNull())
 		{
@@ -59,25 +61,48 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 		}
 		obstaclesRecord->m_obstaclesContainer.m_obstacleArrays.Reset();
 
-		const FString packageName = worldCellRecord->m_sublevelReference.GetLongPackageName();
-		if (UWorld* loadedWorld = LoadWorld(packageName))
+		if (worldCellRecord->IsRootCell())
 		{
-			UE_LOG(LogTemp, Display, TEXT("===> Successfully loaded world: %s"), *loadedWorld->GetName());
-
-			if (UNavigationSystemV1* unrealNavigationSystem = UNavigationSystemV1::GetCurrent(loadedWorld))
+			const FString packageName = worldCellRecord->m_sublevelReference.GetLongPackageName();
+			persistentWorld = LoadWorld(packageName);
+			if (persistentWorld)
 			{
-				UE_LOG(LogTemp, Display, TEXT("=====> Retrieved navigation system"));
+				UE_LOG(LogTemp, Display, TEXT("===> Successfully loaded world: %s"), *persistentWorld->GetName());
 
-				unrealNavigationSystem->InitializeForWorld(*loadedWorld, FNavigationSystemRunMode::EditorMode);
-				const FVector queryLocation = WorldCellSystems::GetWorldCellCenter(worldCellRecord, spatialParitioningComponentData->m_worldCellExtent);
-				// const FVector queryLocation = FVector::ZeroVector;
-				SpatialPartitioningSystems::GatherAvoidanceObstacles(loadedWorld, queryLocation, spatialParitioningComponentData->m_worldCellExtent, obstaclesRecord->m_obstaclesContainer);
+				if (UNavigationSystemV1* unrealNavigationSystem = UNavigationSystemV1::GetCurrent(persistentWorld))
+				{
+					UE_LOG(LogTemp, Display, TEXT("=====> Retrieved navigation system"));
+
+					unrealNavigationSystem->InitializeForWorld(*persistentWorld, FNavigationSystemRunMode::EditorMode);
+				}
+			}
+			else
+			{
+				UE_LOG(LogTemp, Display, TEXT("===> Failed to load world at path: %s"), *packageName);
 			}
 		}
-		else
+		else if (persistentWorld)
 		{
-			UE_LOG(LogTemp, Display, TEXT("===> Failed to load world at path: %s"), *packageName);
+			// Trigger async load
+			bool bSuccess = false;
+
+			ULevelStreamingDynamic::FLoadLevelInstanceParams params(persistentWorld, worldCellRecord->m_sublevelReference.GetLongPackageName(), FTransform());
+			params.bLoadAsTempPackage = true;
+			params.bInitiallyVisible = true;
+
+			ULevelStreamingDynamic* levelStreaming = ULevelStreamingDynamic::LoadLevelInstance(params, bSuccess);
+			if (levelStreaming)
+			{
+				UE_LOG(LogTemp, Display, TEXT("===> Successfully streamed sublevel: %s"), *params.LongPackageName);
+
+				levelStreaming->SetShouldBeLoaded(true);
+				levelStreaming->SetShouldBeVisible(true);
+				persistentWorld->FlushLevelStreaming();
+			}
 		}
+
+		const FVector queryLocation = WorldCellSystems::GetWorldCellCenter(worldCellRecord, spatialParitioningComponentData->m_worldCellExtent);
+		SpatialPartitioningSystems::GatherAvoidanceObstacles(persistentWorld, queryLocation, spatialParitioningComponentData->m_worldCellExtent, obstaclesRecord->m_obstaclesContainer);
 
 		obstaclesRecord->Modify(true);
 		obstaclesRecord->SaveRecord();
