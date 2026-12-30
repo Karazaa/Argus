@@ -3,6 +3,7 @@
 #pragma once
 
 #include "Commandlets/Commandlet.h"
+#include "Engine/EngineTypes.h"
 #include "ArgusCommandlet.generated.h"
 
 class UDataAsset;
@@ -23,7 +24,7 @@ protected:
 	virtual int32 DoWork() { return 0; }
 	virtual void OnFinish() {}
 
-	UWorld* LoadWorld(const FString& worldLongPackageName);
+	UWorld* LoadWorld(const FString& worldLongPackageName, EWorldType::Type worldType = EWorldType::Type::Editor);
 	bool SaveDataAsset(const UDataAsset* dataAssetToSave) const;
 
 private:

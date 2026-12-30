@@ -24,7 +24,7 @@ int32 UArgusCommandlet::Main(const FString& parameters)
 	return result;
 }
 
-UWorld* UArgusCommandlet::LoadWorld(const FString& worldLongPackageName)
+UWorld* UArgusCommandlet::LoadWorld(const FString& worldLongPackageName, EWorldType::Type worldType)
 {
 	if (m_currentlyLoadedWorld)
 	{

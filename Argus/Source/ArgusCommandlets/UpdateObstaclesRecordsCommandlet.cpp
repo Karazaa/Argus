@@ -7,9 +7,11 @@
 #include "ArgusStaticData.h"
 #include "DataComponentDefinitions/SpatialPartitioningComponentData.h"
 #include "Engine/AssetManager.h"
+#include "Engine/Level.h"
 #include "Engine/LevelStreamingDynamic.h"
 #include "Engine/World.h"
 #include "NavigationSystem.h"
+#include "NavMesh/NavMeshBoundsVolume.h"
 #include "RecordDefinitions/WorldCellRecord.h"
 #include "RecordDefinitions/ObstaclesRecord.h"
 #include "Systems/SpatialPartitioningSystems.h"
@@ -66,7 +68,7 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 		if (worldCellRecord->IsRootCell())
 		{
 			const FString packageName = worldCellRecord->m_sublevelReference.GetLongPackageName();
-			persistentWorld = LoadWorld(packageName);
+			persistentWorld = LoadWorld(packageName, EWorldType::Type::Game);
 			if (persistentWorld)
 			{
 				UE_LOG(LogTemp, Display, TEXT("===> Successfully loaded world: %s"), *persistentWorld->GetName());
@@ -76,8 +78,7 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 				{
 					UE_LOG(LogTemp, Display, TEXT("=====> Retrieved navigation system"));
 
-					unrealNavigationSystem->InitializeForWorld(*persistentWorld, FNavigationSystemRunMode::EditorMode);
-					persistentWorld->Tick(ELevelTick::LEVELTICK_All, 0.02f);
+					unrealNavigationSystem->InitializeForWorld(*persistentWorld, FNavigationSystemRunMode::GameMode);
 				}
 			}
 			else
@@ -105,10 +106,25 @@ int32 UUpdateObstaclesRecordsCommandlet::DoWork()
 				if (levelStreaming->IsLevelLoaded() && levelStreaming->IsLevelVisible())
 				{
 					UE_LOG(LogTemp, Display, TEXT("=====> Successfully added sublevel to world: %s"), *params.LongPackageName);
+
+					if (ULevel* loadedLevel = levelStreaming->GetLoadedLevel())
+					{
+						for (AActor* actor : loadedLevel->Actors)
+						{
+							if (ANavMeshBoundsVolume* boundsVolume = Cast<ANavMeshBoundsVolume>(actor))
+							{
+								unrealNavigationSystem->OnNavigationBoundsUpdated(boundsVolume);
+								UE_LOG(LogTemp, Display, TEXT("=====> Updated navigation bounds!"));
+							}
+						}
+					}
 				}
 			}
+		}
 
-			persistentWorld->Tick(ELevelTick::LEVELTICK_All, 0.02f);
+		if (persistentWorld)
+		{
+			persistentWorld->Tick(ELevelTick::LEVELTICK_All, 1.0f);
 		}
 
 		const FVector queryLocation = WorldCellSystems::GetWorldCellCenter(worldCellRecord, spatialParitioningComponentData->m_worldCellExtent);
